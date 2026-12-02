@@ -24,7 +24,7 @@
     <springdoc.version>3.2.1</springdoc.version>
     <logstash-logback.version>9.0</logstash-logback.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
-    <archunit.version>1.4.1</archunit.version>
+    <archunit.version>1.5.1</archunit.version>
     <spotless.version>3.12.0</spotless.version>
     <google-java-format.version>1.25.0</google-java-format.version>
     <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
