@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fincore.example/contracts/events/AccountStatusChanged/v1.schema.json",
+  "title": "AccountStatusChanged v1",
+  "description": "Payload emitted when an account status changes between ACTIVE and FROZEN (SRS section 5.3; Phase 4 SQS, MVP registry contract test).",
+  "type": "object",
+  "required": [
+    "accountId",
+    "previousStatus",
+    "newStatus",
+    "reasonCode",
+    "version"
+  ],
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "previousStatus": {
+      "type": "string",
+      "enum": ["ACTIVE", "FROZEN"]
+    },
+    "newStatus": {
+      "type": "string",
+      "enum": ["ACTIVE", "FROZEN"]
+    },
+    "reasonCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]+$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 2
+    }
+  },
+  "additionalProperties": false
+}

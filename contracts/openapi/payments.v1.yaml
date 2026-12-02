@@ -1,0 +1,485 @@
+openapi: 3.1.0
+info:
+  title: FinCore Payments API
+  description: "Double-entry PEN payments, wallets, deposits, and MVP accounts lifecycle."
+  version: v1
+servers:
+- url: http://localhost
+  description: Generated server url
+tags:
+- name: Deposits
+  description: Admin simulated account funding from TREASURY
+- name: Wallets
+  description: Wallet balance and ledger entry queries
+- name: Transfers
+  description: Customer money transfers and audit queries
+- name: Wallets
+  description: Wallet balance queries (FR-PAY-070)
+- name: Accounts (MVP)
+  description: "Account opening, listing, and status lifecycle"
+paths:
+  /v1/transfers:
+    get:
+      tags:
+      - Transfers
+      summary: List transfers with optional account/date filters and cursor pagination
+      operationId: listTransfers
+      parameters:
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CursorPageTransferDetailResponse"
+      security:
+      - bearer-jwt: []
+    post:
+      tags:
+      - Transfers
+      summary: Create an atomic PEN transfer (requires Idempotency-Key)
+      operationId: createTransfer
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransferRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+      security:
+      - bearer-jwt: []
+  /v1/deposits:
+    post:
+      tags:
+      - Deposits
+      summary: Credit a customer account from TREASURY (requires Idempotency-Key)
+      operationId: createDeposit
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDepositRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+      security:
+      - bearer-jwt: []
+  /v1/accounts:
+    get:
+      tags:
+      - Accounts (MVP)
+      summary: "List accounts (own accounts for customer, all for admin)"
+      operationId: listAccounts
+      parameters:
+      - name: ownerId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CursorPageAccountResponse"
+      security:
+      - bearer-jwt: []
+    post:
+      tags:
+      - Accounts (MVP)
+      summary: Open a new PEN account for the authenticated customer
+      operationId: openAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenAccountRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+      security:
+      - bearer-jwt: []
+  /v1/accounts/{id}/status:
+    patch:
+      tags:
+      - Accounts (MVP)
+      summary: Freeze or unfreeze an account (Admin only)
+      operationId: changeStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeAccountStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+      security:
+      - bearer-jwt: []
+  /v1/wallets/{accountId}:
+    get:
+      tags:
+      - Wallets
+      summary: Get wallet balance for an account
+      operationId: getWallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WalletResponse"
+      security:
+      - bearer-jwt: []
+  /v1/wallets/{accountId}/ledger:
+    get:
+      tags:
+      - Wallets
+      summary: "List ledger entries for a wallet, newest first"
+      operationId: listEntries
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CursorPageLedgerEntryResponse"
+      security:
+      - bearer-jwt: []
+  /v1/transfers/{id}:
+    get:
+      tags:
+      - Transfers
+      summary: Get a transfer by ID
+      operationId: getTransfer
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransferDetailResponse"
+      security:
+      - bearer-jwt: []
+  /v1/accounts/{id}:
+    get:
+      tags:
+      - Accounts (MVP)
+      summary: Get account details by ID (never returns balance)
+      operationId: getAccount
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+      security:
+      - bearer-jwt: []
+components:
+  schemas:
+    CreateTransferRequest:
+      type: object
+      properties:
+        sourceAccountId:
+          type: string
+          format: uuid
+        destinationAccountNumber:
+          type: string
+          minLength: 1
+          pattern: "^FC\\d{10}$"
+        amount:
+          type: string
+          minLength: 1
+        currency:
+          type: string
+          minLength: 1
+        reference:
+          type: string
+          maxLength: 140
+          minLength: 0
+      required:
+      - amount
+      - currency
+      - destinationAccountNumber
+      - sourceAccountId
+    CreateDepositRequest:
+      type: object
+      properties:
+        destinationAccountNumber:
+          type: string
+          minLength: 1
+          pattern: "^FC\\d{10}$"
+        amount:
+          type: string
+          minLength: 1
+        currency:
+          type: string
+          minLength: 1
+        reference:
+          type: string
+          maxLength: 140
+          minLength: 0
+      required:
+      - amount
+      - currency
+      - destinationAccountNumber
+    OpenAccountRequest:
+      type: object
+      properties:
+        currency:
+          type: string
+    AccountResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+        ownerId:
+          type: string
+        currency:
+          type: string
+        status:
+          type: string
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    ChangeAccountStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - FROZEN
+        reasonCode:
+          type: string
+          minLength: 1
+          pattern: "^[A-Z0-9_]{1,64}$"
+      required:
+      - reasonCode
+      - status
+    WalletResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+        balance:
+          type: string
+        currency:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    CursorPageLedgerEntryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerEntryResponse"
+        nextCursor:
+          type: string
+    LedgerEntryResponse:
+      type: object
+      properties:
+        entryId:
+          type: string
+          format: uuid
+        transferId:
+          type: string
+          format: uuid
+        direction:
+          type: string
+        amount:
+          type: string
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    CursorPageTransferDetailResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransferDetailResponse"
+        nextCursor:
+          type: string
+    TransferDetailResponse:
+      type: object
+      properties:
+        transferId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        sourceAccountId:
+          type: string
+          format: uuid
+        destinationAccountId:
+          type: string
+          format: uuid
+        amount:
+          type: string
+        currency:
+          type: string
+        status:
+          type: string
+        reference:
+          type: string
+        correlationId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    CursorPageAccountResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountResponse"
+        nextCursor:
+          type: string
+  securitySchemes:
+    bearer-jwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

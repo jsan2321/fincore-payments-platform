@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fincore.example/contracts/events/AccountOpened/v1.schema.json",
+  "title": "AccountOpened v1",
+  "description": "Payload emitted when an account is opened (SRS section 5.3; Phase 4 SQS, MVP registry contract test).",
+  "type": "object",
+  "required": [
+    "accountId",
+    "accountNumber",
+    "ownerId",
+    "currency",
+    "status",
+    "version"
+  ],
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "accountNumber": {
+      "type": "string",
+      "pattern": "^FC\\d{10}$"
+    },
+    "ownerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "const": "PEN"
+    },
+    "status": {
+      "const": "ACTIVE"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

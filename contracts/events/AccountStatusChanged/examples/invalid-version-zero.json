@@ -1,0 +1,15 @@
+{
+  "eventId": "01938a44-7000-7a3e-9f58-3a2f5b1c9e17",
+  "eventType": "AccountStatusChanged",
+  "eventVersion": 1,
+  "occurredAt": "2026-12-01T15:11:00Z",
+  "correlationId": "da281907-7b1a-4c22-8f1b-9a0b1c2d3e4f",
+  "producer": "accounts-service",
+  "payload": {
+    "accountId": "0b6f2d0e-1234-4567-89ab-cdef01234567",
+    "previousStatus": "ACTIVE",
+    "newStatus": "FROZEN",
+    "reasonCode": "SUSPECTED_FRAUD_REVIEW",
+    "version": 0
+  }
+}

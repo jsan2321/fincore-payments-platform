@@ -1,0 +1,41 @@
+# Build outputs
+target/
+build/
+out/
+*.jar
+*.war
+*.ear
+!**/mvn/wrapper/maven-wrapper.jar
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Environment & local secrets (NFR-SEC-003)
+.env
+.env.*
+!.env.example
+scripts/dev-jwt/.keys/
+*.pem
+*.key
+
+# Terraform (FR-INF-002)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Logs & temporary files
+*.log
+tmp/

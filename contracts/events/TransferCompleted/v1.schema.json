@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fincore.example/contracts/events/TransferCompleted/v1.schema.json",
+  "title": "TransferCompleted v1",
+  "description": "Payload emitted by payments-service when a transfer or deposit commits (SRS section 5.3). Opaque IDs only; no PII or free text.",
+  "type": "object",
+  "required": [
+    "transferId",
+    "transferType",
+    "sourceAccountId",
+    "sourceOwnerId",
+    "destinationAccountId",
+    "amount",
+    "currency",
+    "completedAt"
+  ],
+  "properties": {
+    "transferId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "transferType": {
+      "type": "string",
+      "enum": ["TRANSFER", "DEPOSIT"]
+    },
+    "sourceAccountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sourceOwnerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "destinationAccountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$"
+    },
+    "currency": {
+      "const": "PEN"
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

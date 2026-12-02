@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fincore-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: fincore
+      POSTGRES_USER: payments_app
+      POSTGRES_PASSWORD: localdev
+    volumes:
+      - fincore-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments_app -d fincore"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  floci:
+    image: floci/floci:2.6.0
+    container_name: fincore-floci
+    ports:
+      - "4566:4566"
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_DEFAULT_REGION: us-east-1
+    volumes:
+      - fincore-floci-data:/app/data
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  floci-init:
+    image: amazon/aws-cli:2.22.0
+    container_name: fincore-floci-init
+    depends_on:
+      floci:
+        condition: service_healthy
+    environment:
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      - ./scripts/floci-bootstrap.sh:/bootstrap.sh:ro
+    entrypoint: ["/bin/sh", "/bootstrap.sh"]
+    restart: "no"
+
+  dev-jwt:
+    image: eclipse-temurin:21-jdk-alpine
+    container_name: fincore-dev-jwt
+    ports:
+      - "8090:8090"
+    environment:
+      PORT: "8090"
+      KEY_DIR: /keys
+      JWT_ISSUER: http://dev-jwt:8090
+      JWT_AUDIENCE: fincore-local
+    volumes:
+      - ./scripts/dev-jwt:/app:ro
+      - fincore-dev-jwt-keys:/keys
+    command: ["java", "/app/DevJwtTool.java", "serve"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8090/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  payments:
+    build:
+      context: ./services/payments
+      dockerfile: Dockerfile
+    container_name: fincore-payments
+    depends_on:
+      postgres:
+        condition: service_healthy
+      floci-init:
+        condition: service_completed_successfully
+      dev-jwt:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fincore?currentSchema=payments
+      SPRING_DATASOURCE_USERNAME: payments_app
+      SPRING_DATASOURCE_PASSWORD: localdev
+      JWT_ISSUER_URI: http://dev-jwt:8090
+      JWT_AUDIENCE: fincore-local
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_REGION: us-east-1
+      SQS_PAYMENTS_TO_RISK_URL: http://floci:4566/000000000000/q-payments-to-risk
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  # Phase 2 Risk & Alerts containers (risk-scorer-local, alerts-api-local) will be added here.
+
+volumes:
+  fincore-pg-data:
+  fincore-floci-data:
+  fincore-dev-jwt-keys:

@@ -1,0 +1,16 @@
+{
+  "eventId": "01938a42-5000-7a3e-9f58-3a2f5b1c9e15",
+  "eventType": "AccountOpened",
+  "eventVersion": 1,
+  "occurredAt": "2026-12-01T15:09:00Z",
+  "correlationId": "b806f7e5-7b1a-4c22-8f1b-9a0b1c2d3e4f",
+  "producer": "accounts-service",
+  "payload": {
+    "accountId": "0b6f2d0e-1234-4567-89ab-cdef01234567",
+    "accountNumber": "INVALID-42",
+    "ownerId": "11111111-1111-1111-1111-111111111111",
+    "currency": "PEN",
+    "status": "ACTIVE",
+    "version": 1
+  }
+}

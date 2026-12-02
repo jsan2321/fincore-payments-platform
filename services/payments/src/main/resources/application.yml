@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: payments-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fincore?currentSchema=payments}
+    username: ${SPRING_DATASOURCE_USERNAME:payments_app}
+    password: ${SPRING_DATASOURCE_PASSWORD:localdev}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
+      minimum-idle: 2
+      connection-timeout: 5000
+  flyway:
+    enabled: true
+    schemas: payments
+    default-schema: payments
+    locations: classpath:db/migration
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWKS_URI:${JWT_ISSUER_URI:http://localhost:8090}/.well-known/jwks.json}
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8090}
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_UI_ENABLED:true}
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SWAGGER_UI_ENABLED:true}
+
+fincore:
+  security:
+    jwt:
+      audience: ${JWT_AUDIENCE:fincore-local}
+    origin-verify-secret: ${ORIGIN_VERIFY_SECRET:}
+  payments:
+    max-transfer-amount: ${MAX_TRANSFER_AMOUNT:50000.00}
+    max-accounts-per-customer: ${MAX_ACCOUNTS_PER_CUSTOMER:5}
+    tx-retry:
+      max-attempts: ${TX_RETRY_MAX_ATTEMPTS:3}
+  idempotency:
+    retention-hours: ${IDEMPOTENCY_RETENTION_HOURS:24}
+    purge-cron: ${IDEMPOTENCY_PURGE_CRON:0 0 * * * *}
+  outbox:
+    enabled: ${OUTBOX_RELAY_ENABLED:true}
+    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:500}
+    batch-size: ${OUTBOX_BATCH_SIZE:10}
+    max-attempts: ${OUTBOX_MAX_ATTEMPTS:10}
+    base-backoff-seconds: ${OUTBOX_BASE_BACKOFF_SECONDS:2}
+    max-backoff-seconds: ${OUTBOX_MAX_BACKOFF_SECONDS:300}
+    published-retention-days: ${OUTBOX_PUBLISHED_RETENTION_DAYS:7}
+    purge-cron: ${OUTBOX_PURGE_CRON:0 15 3 * * *}
+    queues:
+      payments-to-risk: ${SQS_PAYMENTS_TO_RISK_URL:http://localhost:4566/000000000000/q-payments-to-risk}
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    endpoint-url: ${AWS_ENDPOINT_URL:}

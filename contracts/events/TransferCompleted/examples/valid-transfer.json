@@ -1,0 +1,18 @@
+{
+  "eventId": "01938a3d-7f9c-7a3e-9f58-3a2f5b1c9e10",
+  "eventType": "TransferCompleted",
+  "eventVersion": 1,
+  "occurredAt": "2026-12-01T15:04:05Z",
+  "correlationId": "c3b1a2f0-7b1a-4c22-8f1b-9a0b1c2d3e4f",
+  "producer": "payments-service",
+  "payload": {
+    "transferId": "a1d2c3b4-1111-4222-8333-444455556666",
+    "transferType": "TRANSFER",
+    "sourceAccountId": "0b6f2d0e-1234-4567-89ab-cdef01234567",
+    "sourceOwnerId": "11111111-1111-1111-1111-111111111111",
+    "destinationAccountId": "77aa88bb-1234-4567-89ab-cdef01234567",
+    "amount": "250.00",
+    "currency": "PEN",
+    "completedAt": "2026-12-01T15:04:05Z"
+  }
+}
