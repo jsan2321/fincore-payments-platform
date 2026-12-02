@@ -27,7 +27,7 @@ resource "aws_bedrock_guardrail" "alert_explanation" {
   content_policy_config {
     filters_config {
       input_strength  = "MEDIUM"
-      output_strength = "MEDIUM"
+      output_strength = "NONE"
       type            = "PROMPT_ATTACK"
     }
   }

@@ -140,8 +140,12 @@ jobs:
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker build -t "${ECR_REGISTRY}/fincore-payments:${IMAGE_TAG}" services/payments
-          docker push "${ECR_REGISTRY}/fincore-payments:${IMAGE_TAG}"
+          if aws ecr describe-images --repository-name fincore-payments --image-ids "imageTag=${IMAGE_TAG}" >/dev/null 2>&1; then
+            echo "Image tag ${IMAGE_TAG} already exists in immutable ECR repository; skipping build/push."
+          else
+            docker build -t "${ECR_REGISTRY}/fincore-payments:${IMAGE_TAG}" services/payments
+            docker push "${ECR_REGISTRY}/fincore-payments:${IMAGE_TAG}"
+          fi
 
       - name: Build and upload shaded Lambda JARs to S3
         env:

@@ -90,14 +90,6 @@ resource "aws_security_group" "alb" {
   description = "Public ALB inbound from API Gateway (protected by X-Origin-Verify)"
   vpc_id      = aws_vpc.main.id
 
-  ingress {
-    description = "HTTP from API Gateway"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
   tags = {
     Name = "${local.name_prefix}-sg-alb"
   }
@@ -107,22 +99,6 @@ resource "aws_security_group" "payments_ecs" {
   name        = "${local.name_prefix}-sg-payments-ecs"
   description = "Payments Fargate tasks inbound from ALB only"
   vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description     = "App traffic from ALB"
-    from_port       = 8080
-    to_port         = 8080
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
-  }
-
-  egress {
-    description = "HTTPS outbound to ECR, SQS, SSM, Cognito, CloudWatch"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
 
   tags = {
     Name = "${local.name_prefix}-sg-payments-ecs"
@@ -134,30 +110,60 @@ resource "aws_security_group" "rds" {
   description = "Private RDS PostgreSQL inbound from Payments ECS only"
   vpc_id      = aws_vpc.main.id
 
-  ingress {
-    description     = "PostgreSQL from Payments ECS"
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.payments_ecs.id]
-  }
-
   tags = {
     Name = "${local.name_prefix}-sg-rds"
   }
 }
 
+resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTP from API Gateway"
+  from_port         = 80
+  to_port           = 80
+  ip_protocol       = "tcp"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
 resource "aws_vpc_security_group_egress_rule" "alb_to_ecs" {
   security_group_id            = aws_security_group.alb.id
   referenced_security_group_id = aws_security_group.payments_ecs.id
+  description                  = "App traffic to Payments ECS"
   from_port                    = 8080
   to_port                      = 8080
   ip_protocol                  = "tcp"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "ecs_from_alb" {
+  security_group_id            = aws_security_group.payments_ecs.id
+  referenced_security_group_id = aws_security_group.alb.id
+  description                  = "App traffic from ALB"
+  from_port                    = 8080
+  to_port                      = 8080
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "ecs_https" {
+  security_group_id = aws_security_group.payments_ecs.id
+  description       = "HTTPS outbound to ECR, SQS, SSM, Cognito, CloudWatch"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
 resource "aws_vpc_security_group_egress_rule" "ecs_to_rds" {
   security_group_id            = aws_security_group.payments_ecs.id
   referenced_security_group_id = aws_security_group.rds.id
+  description                  = "PostgreSQL outbound to RDS"
+  from_port                    = 5432
+  to_port                      = 5432
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "rds_from_ecs" {
+  security_group_id            = aws_security_group.rds.id
+  referenced_security_group_id = aws_security_group.payments_ecs.id
+  description                  = "PostgreSQL from Payments ECS"
   from_port                    = 5432
   to_port                      = 5432
   ip_protocol                  = "tcp"

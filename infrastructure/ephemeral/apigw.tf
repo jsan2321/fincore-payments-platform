@@ -82,10 +82,12 @@ locals {
 }
 
 resource "aws_apigatewayv2_integration" "payments_alb" {
+  for_each = toset(local.payments_routes)
+
   api_id             = aws_apigatewayv2_api.main.id
   integration_type   = "HTTP_PROXY"
-  integration_method = "ANY"
-  integration_uri    = "http://${aws_lb.payments.dns_name}/{proxy}"
+  integration_method = split(" ", each.value)[0]
+  integration_uri    = "http://${aws_lb.payments.dns_name}${split(" ", each.value)[1]}"
   request_parameters = {
     "overwrite:header.X-Origin-Verify" = random_password.origin_verify.result
   }
@@ -98,7 +100,7 @@ resource "aws_apigatewayv2_route" "payments" {
   route_key          = each.value
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
-  target             = "integrations/${aws_apigatewayv2_integration.payments_alb.id}"
+  target             = "integrations/${aws_apigatewayv2_integration.payments_alb[each.value].id}"
 }
 
 # ---------------------------------------------------------------------------

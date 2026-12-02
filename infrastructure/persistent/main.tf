@@ -150,9 +150,9 @@ data "aws_iam_policy_document" "github_assume_role" {
     }
 
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [local.oidc_sub_main]
+      values   = [local.oidc_sub_main, local.oidc_sub_uniqued]
     }
   }
 }
@@ -226,7 +226,9 @@ data "aws_iam_policy_document" "github_deploy_policy" {
       "bedrock:DeleteGuardrail",
       "bedrock:GetGuardrail",
       "bedrock:ListGuardrails",
+      "bedrock:ListTagsForResource",
       "bedrock:TagResource",
+      "bedrock:UntagResource",
       "bedrock:UpdateGuardrail",
       "cloudwatch:*",
       "cognito-idp:AdminInitiateAuth",
@@ -262,17 +264,34 @@ data "aws_iam_policy_document" "github_deploy_policy" {
       "s3:DeleteBucket",
       "s3:DeleteBucketPolicy",
       "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+      "s3:GetAccelerateConfiguration",
       "s3:GetBucket*",
       "s3:GetEncryptionConfiguration",
       "s3:GetLifecycleConfiguration",
+      "s3:GetReplicationConfiguration",
+      "s3:ListAllMyBuckets",
       "s3:ListBucket",
+      "s3:ListBucketVersions",
       "s3:PutBucket*",
       "s3:PutEncryptionConfiguration",
       "s3:PutLifecycleConfiguration",
+      "secretsmanager:ListSecrets",
       "sqs:*",
       "ssm:*"
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid     = "CreateServiceLinkedRoles"
+    effect  = "Allow"
+    actions = ["iam:CreateServiceLinkedRole"]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS",
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing",
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS"
+    ]
   }
 }
 

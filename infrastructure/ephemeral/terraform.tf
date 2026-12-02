@@ -12,12 +12,6 @@ terraform {
     }
   }
 
-  # Remote state with S3 native lockfile (uncomment after running scripts/bootstrap-tf-state.sh):
-  # backend "s3" {
-  #   bucket       = "<tfstate-bucket-name>"
-  #   key          = "ephemeral/terraform.tfstate"
-  #   region       = "us-east-1"
-  #   encrypt      = true
-  #   use_lockfile = true
-  # }
+  # Partial S3 backend config; bucket/key/region/encrypt/use_lockfile are passed via -backend-config in CI/CD.
+  backend "s3" {}
 }
