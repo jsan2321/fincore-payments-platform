@@ -12,7 +12,7 @@ import java.security.MessageDigest;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Verifies {@code X-Origin-Verify} injected by API Gateway when enabled on AWS (SRS §5.4).
+ * Verifies {@code X-Origin-Verify} injected by API Gateway when enabled on AWS.
  *
  * <p>No-op locally when {@code fincore.security.origin-verify-secret} is blank. Health checks
  * remain reachable for ALB target group probes.

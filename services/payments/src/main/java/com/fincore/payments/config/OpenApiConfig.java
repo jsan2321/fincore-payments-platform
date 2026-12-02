@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Configuration;
 
-/** OpenAPI 3 + Swagger UI JWT Bearer configuration (FR-PLT-008, FR-UI-001). */
+/** OpenAPI 3 + Swagger UI JWT Bearer configuration. */
 @Configuration
 @OpenAPIDefinition(
     info =

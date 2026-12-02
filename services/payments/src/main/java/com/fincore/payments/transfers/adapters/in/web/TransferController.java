@@ -1,11 +1,11 @@
 package com.fincore.payments.transfers.adapters.in.web;
 
-import com.fincore.payments.shared.domain.Money;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.shared.web.CursorPage;
-import com.fincore.payments.shared.web.StrictStringDeserializer;
+import com.fincore.payments.transfers.adapters.in.web.dto.CreateTransferRequest;
+import com.fincore.payments.transfers.adapters.in.web.dto.TransferDetailResponse;
+import com.fincore.payments.transfers.application.ExecutionOutcome;
 import com.fincore.payments.transfers.application.QueryTransfersUseCase;
-import com.fincore.payments.transfers.application.TransferExecutionTxService.ExecutionOutcome;
 import com.fincore.payments.transfers.application.TransferPostingService;
 import com.fincore.payments.transfers.domain.Transfer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,10 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -32,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.annotation.JsonDeserialize;
 
 @RestController
 @RequestMapping("/v1/transfers")
@@ -97,39 +92,5 @@ public class TransferController {
   public TransferDetailResponse getTransfer(@PathVariable UUID id, Authentication authentication) {
     CallerPrincipal caller = CallerPrincipal.from(authentication);
     return TransferDetailResponse.from(queryUseCase.getById(caller, id));
-  }
-
-  public record CreateTransferRequest(
-      @NotNull UUID sourceAccountId,
-      @NotBlank @Pattern(regexp = "^FC\\d{10}$") String destinationAccountNumber,
-      @NotBlank @JsonDeserialize(using = StrictStringDeserializer.class) String amount,
-      @NotBlank String currency,
-      @Size(max = 140) String reference) {}
-
-  public record TransferDetailResponse(
-      UUID transferId,
-      String type,
-      UUID sourceAccountId,
-      UUID destinationAccountId,
-      String amount,
-      String currency,
-      String status,
-      String reference,
-      String correlationId,
-      Instant createdAt) {
-
-    public static TransferDetailResponse from(Transfer t) {
-      return new TransferDetailResponse(
-          t.id(),
-          t.type().name(),
-          t.sourceAccountId(),
-          t.destinationAccountId(),
-          Money.format(t.amount()),
-          t.currency().name(),
-          t.status().name(),
-          t.reference(),
-          t.correlationId(),
-          t.createdAt());
-    }
   }
 }

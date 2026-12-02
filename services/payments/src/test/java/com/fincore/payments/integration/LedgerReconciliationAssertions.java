@@ -6,10 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/**
- * Reusable TS-17 ledger reconciliation checks (FR-PAY-031, 032, 033, 060, NFR-REL-002). Every check
- * must return 0 discrepancy rows.
- */
+/** Reusable ledger reconciliation checks. Every check must return 0 discrepancy rows. */
 public final class LedgerReconciliationAssertions {
 
   private LedgerReconciliationAssertions() {}

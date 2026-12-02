@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Validates FinCore event JSON Schemas, fixtures, and OutboxService producer output (TS-18). */
+/** Validates FinCore event JSON Schemas, fixtures, and OutboxService producer output. */
 @Tag("TS-18")
 class EventContractSchemaTest {
 

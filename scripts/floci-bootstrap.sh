@@ -12,7 +12,7 @@ AWS_CMD="aws --endpoint-url=${ENDPOINT_URL} --region=${REGION}"
 
 echo "[floci-bootstrap] Using endpoint: ${ENDPOINT_URL} (region: ${REGION})"
 
-# 1. SQS DLQ + main queue with maxReceiveCount=5 (SRS 3.1)
+# 1. SQS DLQ + main queue with maxReceiveCount=5
 DLQ_URL="$($AWS_CMD sqs create-queue \
   --queue-name q-payments-to-risk-dlq \
   --attributes MessageRetentionPeriod=1209600 \
@@ -34,7 +34,7 @@ $AWS_CMD sqs create-queue \
 
 echo "[floci-bootstrap] SQS queues ready: q-payments-to-risk, q-payments-to-risk-dlq"
 
-# 2. DynamoDB tables (SRS 6.3 multi-table + AiUsageCounter)
+# 2. DynamoDB tables
 create_table_if_missing() {
   table_name="$1"
   shift
@@ -85,7 +85,7 @@ $AWS_CMD dynamodb update-time-to-live \
   --table-name AiUsageCounter \
   --time-to-live-specification Enabled=true,AttributeName=ttl >/dev/null 2>&1 || true
 
-# 3. S3 reports bucket with 30-day expiration (FR-RPT-003)
+# 3. S3 reports bucket with 30-day expiration
 BUCKET_NAME="fincore-reports-local"
 if $AWS_CMD s3api head-bucket --bucket "$BUCKET_NAME" >/dev/null 2>&1; then
   echo "[floci-bootstrap] S3 bucket already exists: ${BUCKET_NAME}"

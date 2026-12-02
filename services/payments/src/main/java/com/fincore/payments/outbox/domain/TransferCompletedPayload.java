@@ -3,7 +3,7 @@ package com.fincore.payments.outbox.domain;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Payload for {@code TransferCompleted} v1 (opaque identifiers only, SRS §5.3). */
+/** Payload for {@code TransferCompleted} v1. */
 public record TransferCompletedPayload(
     UUID transferId,
     String transferType,

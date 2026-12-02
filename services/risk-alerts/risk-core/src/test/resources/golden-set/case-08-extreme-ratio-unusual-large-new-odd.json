@@ -1,0 +1,16 @@
+{
+  "id": "case-08-extreme-ratio-unusual-large-new-odd",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 85,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "NEW_BENEFICIARY", "ODD_HOURS"],
+    "amountToMeanRatio": 25.0,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 2,
+    "timeOfDayBucket": "LATE_NIGHT_00_05",
+    "historicalTransferCountBucket": "GT_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "NEW_BENEFICIARY", "ODD_HOURS"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

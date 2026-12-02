@@ -1,0 +1,16 @@
+{
+  "id": "case-07-unusual-large-freq-known-day",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 85,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "HIGH_FREQUENCY"],
+    "amountToMeanRatio": 9.4,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 5,
+    "timeOfDayBucket": "EVENING_18_24",
+    "historicalTransferCountBucket": "GT_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "HIGH_FREQUENCY"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

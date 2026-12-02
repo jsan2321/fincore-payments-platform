@@ -1,0 +1,10 @@
+aws_region              = "us-east-1"
+owner                   = "<your-name>"
+ecr_repository_url      = "<account-id>.dkr.ecr.us-east-1.amazonaws.com/fincore-payments"
+image_tag               = "<git-sha>"
+lambda_artifacts_bucket = "fincore-lambda-artifacts-<account-id>"
+risk_scorer_s3_key      = "risk-scorer/<git-sha>.jar"
+alerts_api_s3_key       = "alerts-api/<git-sha>.jar"
+cognito_issuer_uri      = "https://cognito-idp.us-east-1.amazonaws.com/<user-pool-id>"
+cognito_app_client_id   = "<app-client-id>"
+enable_bedrock          = false

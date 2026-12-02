@@ -14,7 +14,7 @@ tags:
 - name: Transfers
   description: Customer money transfers and audit queries
 - name: Wallets
-  description: Wallet balance queries (FR-PAY-070)
+  description: Wallet balance queries
 - name: Accounts (MVP)
   description: "Account opening, listing, and status lifecycle"
 paths:

@@ -1,0 +1,16 @@
+{
+  "id": "case-02-unusual-large-new-daytime",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 75,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "NEW_BENEFICIARY"],
+    "amountToMeanRatio": 12.5,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 1,
+    "timeOfDayBucket": "AFTERNOON_12_18",
+    "historicalTransferCountBucket": "GT_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "NEW_BENEFICIARY"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

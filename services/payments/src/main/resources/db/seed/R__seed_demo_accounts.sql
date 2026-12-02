@@ -1,5 +1,5 @@
--- Demo accounts for local development (NFR-POR-002).
--- Wallets start at 0.0000 so balance == sum(ledger_entries) holds; fund via POST /v1/deposits (Demo D1).
+-- Demo accounts for local development.
+-- Wallets start at 0.0000 so balance == sum(ledger_entries) holds; fund via POST /v1/deposits.
 INSERT INTO payments.account_registry (
     account_id, account_number, owner_id, currency, status, registry_version
 ) VALUES

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Bounded retry wrapper for transient PostgreSQL deadlock ({@code 40P01}) and serialization ({@code
- * 40001}) failures (FR-PAY-042). Must execute outside {@code @Transactional}.
+ * 40001}) failures. Must execute outside {@code @Transactional}.
  */
 @Component
 public class TransientDbRetryExecutor {

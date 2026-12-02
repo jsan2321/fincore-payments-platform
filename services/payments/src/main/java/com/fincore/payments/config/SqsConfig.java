@@ -12,7 +12,7 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 
-/** Configures AWS SDK v2 SQS client with optional Floci endpoint override (CON-07). */
+/** Configures AWS SDK v2 SQS client with optional Floci endpoint override. */
 @Configuration
 public class SqsConfig {
 

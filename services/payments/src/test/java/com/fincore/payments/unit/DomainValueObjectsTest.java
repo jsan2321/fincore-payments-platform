@@ -14,12 +14,9 @@ import com.fincore.payments.outbox.domain.OutboxStatus;
 import com.fincore.payments.outbox.domain.TransferCompletedPayload;
 import com.fincore.payments.shared.domain.AccountNumber;
 import com.fincore.payments.shared.domain.Currency;
-import com.fincore.payments.shared.domain.CurrencyNotSupportedException;
+import com.fincore.payments.shared.domain.DomainException;
 import com.fincore.payments.shared.domain.ErrorCode;
-import com.fincore.payments.shared.domain.IdempotencyKeyMissingException;
-import com.fincore.payments.shared.domain.LimitExceededException;
 import com.fincore.payments.shared.domain.Money;
-import com.fincore.payments.shared.domain.ValidationException;
 import com.fincore.payments.shared.web.CursorCodec;
 import com.fincore.payments.transfers.domain.Transfer;
 import com.fincore.payments.transfers.domain.TransferStatus;
@@ -44,22 +41,19 @@ class DomainValueObjectsTest {
     assertThat(valid.isGreaterThan(Money.of(new BigDecimal("100.00")))).isTrue();
     assertThat(Money.format(null)).isEqualTo("0.00");
 
-    assertThatThrownBy(() -> Money.parsePositive("10.123")).isInstanceOf(ValidationException.class);
-    assertThatThrownBy(() -> Money.parsePositive("0.00")).isInstanceOf(ValidationException.class);
-    assertThatThrownBy(() -> Money.parsePositive("-5.00")).isInstanceOf(ValidationException.class);
-    assertThatThrownBy(() -> Money.parsePositive("not-a-number"))
-        .isInstanceOf(ValidationException.class);
-    assertThatThrownBy(() -> Money.parsePositive(" ")).isInstanceOf(ValidationException.class);
-    assertThatThrownBy(() -> Money.of(new BigDecimal("1.005")))
-        .isInstanceOf(ValidationException.class);
+    assertErrorCode(() -> Money.parsePositive("10.123"), ErrorCode.VALIDATION_ERROR);
+    assertErrorCode(() -> Money.parsePositive("0.00"), ErrorCode.VALIDATION_ERROR);
+    assertErrorCode(() -> Money.parsePositive("-5.00"), ErrorCode.VALIDATION_ERROR);
+    assertErrorCode(() -> Money.parsePositive("not-a-number"), ErrorCode.VALIDATION_ERROR);
+    assertErrorCode(() -> Money.parsePositive(" "), ErrorCode.VALIDATION_ERROR);
+    assertErrorCode(() -> Money.of(new BigDecimal("1.005")), ErrorCode.VALIDATION_ERROR);
   }
 
   @Test
   void currencyOnlyAllowsPen() {
     assertThat(Currency.parse("pen")).isEqualTo(Currency.PEN);
-    assertThatThrownBy(() -> Currency.parse("USD"))
-        .isInstanceOf(CurrencyNotSupportedException.class);
-    assertThatThrownBy(() -> Currency.parse(" ")).isInstanceOf(ValidationException.class);
+    assertErrorCode(() -> Currency.parse("USD"), ErrorCode.CURRENCY_NOT_SUPPORTED);
+    assertErrorCode(() -> Currency.parse(" "), ErrorCode.VALIDATION_ERROR);
   }
 
   @Test
@@ -67,16 +61,15 @@ class DomainValueObjectsTest {
     AccountNumber num = new AccountNumber("FC0000000042");
     assertThat(num.masked()).isEqualTo("FC********42");
     assertThat(AccountNumber.mask("bad")).isEqualTo("FC**********");
-    assertThatThrownBy(() -> new AccountNumber("12345")).isInstanceOf(ValidationException.class);
+    assertErrorCode(() -> new AccountNumber("12345"), ErrorCode.VALIDATION_ERROR);
   }
 
   @Test
   void idempotencyKeyAndFingerprintWorkDeterministically() {
-    assertThatThrownBy(() -> IdempotencyKey.of(null))
-        .isInstanceOf(IdempotencyKeyMissingException.class);
-    assertThatThrownBy(() -> IdempotencyKey.of("short")).isInstanceOf(ValidationException.class);
-    assertThatThrownBy(() -> IdempotencyKey.of("contains spaces in key 123456"))
-        .isInstanceOf(ValidationException.class);
+    assertErrorCode(() -> IdempotencyKey.of(null), ErrorCode.IDEMPOTENCY_KEY_MISSING);
+    assertErrorCode(() -> IdempotencyKey.of("short"), ErrorCode.VALIDATION_ERROR);
+    assertErrorCode(
+        () -> IdempotencyKey.of("contains spaces in key 123456"), ErrorCode.VALIDATION_ERROR);
 
     IdempotencyKey valid = IdempotencyKey.of("5b0e9c3a-2f1d-4c6e-8a77-0d1c2e3f4a5b");
     assertThat(valid.value()).hasSize(36);
@@ -94,15 +87,15 @@ class DomainValueObjectsTest {
         TransferValidator.validateAmountAndCurrency("50000.00", "PEN", max, true);
     assertThat(ok.money().formatted()).isEqualTo("50000.00");
 
-    assertThatThrownBy(
-            () -> TransferValidator.validateAmountAndCurrency("50000.01", "PEN", max, true))
-        .isInstanceOf(LimitExceededException.class);
+    assertErrorCode(
+        () -> TransferValidator.validateAmountAndCurrency("50000.01", "PEN", max, true),
+        ErrorCode.LIMIT_EXCEEDED);
 
     assertThat(TransferValidator.validateReference("  Rent  ")).isEqualTo("Rent");
     assertThat(TransferValidator.validateReference("   ")).isNull();
     assertThat(TransferValidator.validateReference(null)).isNull();
-    assertThatThrownBy(() -> TransferValidator.validateReference("x".repeat(141)))
-        .isInstanceOf(ValidationException.class);
+    assertErrorCode(
+        () -> TransferValidator.validateReference("x".repeat(141)), ErrorCode.VALIDATION_ERROR);
   }
 
   @Test
@@ -124,16 +117,19 @@ class DomainValueObjectsTest {
 
     assertThat(ErrorCode.INSUFFICIENT_FUNDS.problemTypeUri())
         .isEqualTo("https://fincore.example/problems/insufficient-funds");
+    assertThat(DomainException.of(ErrorCode.ACCOUNT_NOT_ACTIVE, "frozen").errorCode())
+        .isEqualTo(ErrorCode.ACCOUNT_NOT_ACTIVE);
+    assertThat(DomainException.sameAccount("same").errorCode()).isEqualTo(ErrorCode.SAME_ACCOUNT);
+    assertThat(DomainException.transferNotFound("missing").errorCode())
+        .isEqualTo(ErrorCode.TRANSFER_NOT_FOUND);
 
     String encoded = CursorCodec.encode(now, id);
     CursorCodec.Cursor decoded = CursorCodec.decode(encoded);
     assertThat(decoded.createdAt()).isEqualTo(now);
     assertThat(decoded.id()).isEqualTo(id);
     assertThat(CursorCodec.decode(null)).isNull();
-    assertThatThrownBy(() -> CursorCodec.decode("not-base64-!!!"))
-        .isInstanceOf(ValidationException.class);
+    assertErrorCode(() -> CursorCodec.decode("not-base64-!!!"), ErrorCode.VALIDATION_ERROR);
 
-    // Touch domain records to ensure JaCoCo domain coverage across all domain packages
     LedgerEntry le =
         new LedgerEntry(id, id, id, EntryDirection.DEBIT, new BigDecimal("10.00"), now);
     Transfer tr =
@@ -167,6 +163,14 @@ class DomainValueObjectsTest {
     assertThat(oe.status()).isEqualTo(OutboxStatus.PENDING);
     assertThat(env.payload().amount()).isEqualTo("10.00");
     assertThat(rec.responseStatus()).isEqualTo(201);
+  }
+
+  private static void assertErrorCode(
+      org.assertj.core.api.ThrowableAssert.ThrowingCallable action, ErrorCode expected) {
+    assertThatThrownBy(action)
+        .isInstanceOf(DomainException.class)
+        .extracting(ex -> ((DomainException) ex).errorCode())
+        .isEqualTo(expected);
   }
 
   private static String fp() {

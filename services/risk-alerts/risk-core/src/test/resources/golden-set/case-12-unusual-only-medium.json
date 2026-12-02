@@ -1,0 +1,16 @@
+{
+  "id": "case-12-unusual-only-medium",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 40,
+    "level": "MEDIUM",
+    "indicators": ["UNUSUAL_AMOUNT"],
+    "amountToMeanRatio": 5.3,
+    "amountBucket": "1K_TO_10K",
+    "recentTransferCount10m": 1,
+    "timeOfDayBucket": "MORNING_05_12",
+    "historicalTransferCountBucket": "GT_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

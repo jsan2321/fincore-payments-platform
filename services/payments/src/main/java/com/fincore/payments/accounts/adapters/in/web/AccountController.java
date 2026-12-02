@@ -1,22 +1,20 @@
 package com.fincore.payments.accounts.adapters.in.web;
 
+import com.fincore.payments.accounts.adapters.in.web.dto.AccountResponse;
+import com.fincore.payments.accounts.adapters.in.web.dto.ChangeAccountStatusRequest;
+import com.fincore.payments.accounts.adapters.in.web.dto.OpenAccountRequest;
 import com.fincore.payments.accounts.application.ChangeAccountStatusUseCase;
 import com.fincore.payments.accounts.application.OpenAccountUseCase;
 import com.fincore.payments.accounts.application.QueryAccountsUseCase;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.shared.web.CursorPage;
 import com.fincore.payments.wallets.domain.AccountRegistryEntry;
-import com.fincore.payments.wallets.domain.AccountStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** MVP minimal accounts API inside Payments (FR-ACC-003, 005, 006, 010, 013). */
+/** MVP minimal accounts API inside Payments. */
 @RestController
 @RequestMapping("/v1/accounts")
 @Tag(name = "Accounts (MVP)", description = "Account opening, listing, and status lifecycle")
@@ -94,32 +92,5 @@ public class AccountController {
     AccountRegistryEntry updated =
         changeAccountStatusUseCase.changeStatus(id, request.status(), request.reasonCode());
     return AccountResponse.from(updated);
-  }
-
-  public record OpenAccountRequest(String currency) {}
-
-  public record ChangeAccountStatusRequest(
-      @NotNull AccountStatus status,
-      @NotBlank @Pattern(regexp = "^[A-Z0-9_]{1,64}$") String reasonCode) {}
-
-  public record AccountResponse(
-      UUID accountId,
-      String accountNumber,
-      String ownerId,
-      String currency,
-      String status,
-      long version,
-      Instant createdAt) {
-
-    public static AccountResponse from(AccountRegistryEntry entry) {
-      return new AccountResponse(
-          entry.accountId(),
-          entry.accountNumber(),
-          entry.ownerId(),
-          entry.currency().name(),
-          entry.status().name(),
-          entry.registryVersion(),
-          entry.createdAt());
-    }
   }
 }

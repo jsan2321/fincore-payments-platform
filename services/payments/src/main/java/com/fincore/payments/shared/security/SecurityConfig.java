@@ -19,7 +19,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** Independent JWT validation + RBAC security filter chain (FR-PLT-003, NFR-SEC-001). */
+/** Independent JWT validation + RBAC security filter chain. */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {

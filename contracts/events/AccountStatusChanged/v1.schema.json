@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fincore.example/contracts/events/AccountStatusChanged/v1.schema.json",
   "title": "AccountStatusChanged v1",
-  "description": "Payload emitted when an account status changes between ACTIVE and FROZEN (SRS section 5.3; Phase 4 SQS, MVP registry contract test).",
+  "description": "Payload emitted when an account status changes between ACTIVE and FROZEN.",
   "type": "object",
   "required": [
     "accountId",

@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Consumer contract validation for TransferCompleted v1 events (FR-CI-005, TS-18). */
+/** Consumer contract validation for TransferCompleted v1 events. */
 @Tag("TS-18")
 class TransferCompletedContractTest {
 

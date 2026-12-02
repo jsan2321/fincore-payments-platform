@@ -1,8 +1,8 @@
 package com.fincore.payments.ledger.adapters.in.web;
 
+import com.fincore.payments.ledger.adapters.in.web.dto.LedgerEntryResponse;
 import com.fincore.payments.ledger.application.LedgerService;
 import com.fincore.payments.ledger.domain.LedgerEntry;
-import com.fincore.payments.shared.domain.Money;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.shared.web.CursorPage;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.time.Instant;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -44,24 +43,5 @@ public class LedgerController {
     CursorPage<LedgerEntry> page = ledgerService.listByAccount(accountId, caller, cursor, limit);
     return new CursorPage<>(
         page.items().stream().map(LedgerEntryResponse::from).toList(), page.nextCursor());
-  }
-
-  public record LedgerEntryResponse(
-      UUID entryId,
-      UUID transferId,
-      String direction,
-      String amount,
-      String currency,
-      Instant createdAt) {
-
-    public static LedgerEntryResponse from(LedgerEntry entry) {
-      return new LedgerEntryResponse(
-          entry.id(),
-          entry.transferId(),
-          entry.direction().name(),
-          Money.format(entry.amount()),
-          "PEN",
-          entry.createdAt());
-    }
   }
 }

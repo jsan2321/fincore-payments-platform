@@ -8,8 +8,8 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * Enforces hexagonal layering (NFR-MNT-001) and the internal {@code accounts} module boundary so
- * Phase 4 service extraction stays mechanical (03-bounded-contexts-and-services.md).
+ * Enforces hexagonal layering and the internal {@code accounts} module boundary so Phase 4 service
+ * extraction stays mechanical (03-bounded-contexts-and-services.md).
  */
 @AnalyzeClasses(
     packages = "com.fincore.payments",

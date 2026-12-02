@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Zero-dependency local JWKS server and dev JWT minter for FinCore (FR-PLT-010, NFR-POR-002).
+ * Zero-dependency local JWKS server and dev JWT minter for FinCore.
  *
  * <p>Emulates Cognito JWT claim shape ({@code sub}, {@code cognito:groups}, {@code iss},
  * {@code aud}, {@code token_use}, {@code iat}, {@code exp}) using a runtime-generated RSA-2048

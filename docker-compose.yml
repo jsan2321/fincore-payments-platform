@@ -100,7 +100,49 @@ services:
       retries: 10
       start_period: 20s
 
-  # Phase 2 Risk & Alerts containers (risk-scorer-local, alerts-api-local) will be added here.
+  risk-scorer-local:
+    build:
+      context: .
+      dockerfile: services/risk-alerts/Dockerfile.local
+    container_name: fincore-risk-scorer
+    depends_on:
+      floci-init:
+        condition: service_completed_successfully
+    entrypoint: ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-cp", "/app/risk-scorer.jar", "com.fincore.risk.scorer.LocalSqsPoller"]
+    environment:
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_REGION: us-east-1
+      SQS_PAYMENTS_TO_RISK_URL: http://floci:4566/000000000000/q-payments-to-risk
+      AI_EXPLAINER_MODE: STUB
+
+  alerts-api-local:
+    build:
+      context: .
+      dockerfile: services/risk-alerts/Dockerfile.local
+    container_name: fincore-alerts-api
+    depends_on:
+      floci-init:
+        condition: service_completed_successfully
+      dev-jwt:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    entrypoint: ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-cp", "/app/alerts-api.jar", "com.fincore.risk.api.LocalHttpServer"]
+    environment:
+      AWS_ENDPOINT_URL: http://floci:4566
+      S3_PRESIGN_ENDPOINT_URL: http://localhost:4566
+      AWS_REGION: us-east-1
+      REPORTS_BUCKET_NAME: fincore-reports-local
+      JWT_ISSUER_URI: http://dev-jwt:8090
+      JWT_AUDIENCE: fincore-local
+      LOCAL_PORT: "8081"
+      AI_EXPLAINER_MODE: STUB
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
 
 volumes:
   fincore-pg-data:

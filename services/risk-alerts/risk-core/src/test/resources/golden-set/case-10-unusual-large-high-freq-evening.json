@@ -1,0 +1,16 @@
+{
+  "id": "case-10-unusual-large-high-freq-evening",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 85,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "HIGH_FREQUENCY"],
+    "amountToMeanRatio": 8.0,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 8,
+    "timeOfDayBucket": "EVENING_18_24",
+    "historicalTransferCountBucket": "5_TO_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "HIGH_FREQUENCY"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

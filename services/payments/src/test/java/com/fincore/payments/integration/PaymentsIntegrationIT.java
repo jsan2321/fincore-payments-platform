@@ -130,7 +130,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
         .andExpect(jsonPath("$.items[0].direction").value("DEBIT"))
         .andExpect(jsonPath("$.items[1].direction").value("CREDIT"));
 
-    // TS-01: Cannot transfer more than balance
+    // Cannot transfer more than balance
     mockMvc
         .perform(
             post("/v1/transfers")
@@ -145,7 +145,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
         .andExpect(status().isUnprocessableEntity())
         .andExpect(jsonPath("$.code").value("INSUFFICIENT_FUNDS"));
 
-    // Defense-in-depth DB CHECK prevents negative balance (FR-PAY-033)
+    // Defense-in-depth DB CHECK prevents negative balance
     assertThatThrownBy(
             () ->
                 jdbc.sql("UPDATE payments.wallets SET balance = -1.0000 WHERE account_id = :id")
@@ -153,8 +153,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
                     .update())
         .isInstanceOf(DataAccessException.class);
 
-    // Append-only triggers forbid UPDATE/DELETE on ledger_entries & transfers (FR-PAY-030,
-    // FR-PAY-073)
+    // Append-only triggers forbid UPDATE/DELETE on ledger_entries & transfers
     assertThatThrownBy(
             () ->
                 jdbc.sql(
@@ -169,7 +168,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
                     .update())
         .isInstanceOf(DataAccessException.class);
 
-    // JSON number rejected for money (CON-02)
+    // JSON number rejected for money
     mockMvc
         .perform(
             post("/v1/transfers")
@@ -198,7 +197,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
     AccountInfo aliceAcc = openAccount(aliceJwt);
     AccountInfo bobAcc = openAccount(bobJwt);
 
-    // FR-PAY-050: missing key -> 400 IDEMPOTENCY_KEY_MISSING
+    // missing key -> 400 IDEMPOTENCY_KEY_MISSING
     mockMvc
         .perform(
             post("/v1/transfers")
@@ -212,7 +211,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_MISSING"));
 
-    // FR-PAY-026: 422 INSUFFICIENT_FUNDS is NOT cached; retry with same key succeeds after deposit
+    // 422 INSUFFICIENT_FUNDS is NOT cached; retry with same key succeeds after deposit
     String retryableKey = "retry-key-" + UUID.randomUUID();
     String body =
         """
@@ -263,7 +262,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
           .andExpect(jsonPath("$.transferId").value(firstTransferId));
     }
 
-    // TS-06: same key + different amount -> 409 IDEMPOTENCY_KEY_REUSED
+    // same key + different amount -> 409 IDEMPOTENCY_KEY_REUSED
     mockMvc
         .perform(
             post("/v1/transfers")
@@ -351,7 +350,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
     String bobJwt = mintToken("bob-" + UUID.randomUUID(), "CUSTOMER");
     String adminJwt = mintToken("admin-" + UUID.randomUUID(), "ADMIN");
 
-    // Open 5 accounts for Alice, 6th returns 422 LIMIT_EXCEEDED (FR-ACC-003)
+    // Open 5 accounts for Alice, 6th returns 422 LIMIT_EXCEEDED
     AccountInfo aliceAcc = openAccount(aliceJwt);
     for (int i = 0; i < 4; i++) {
       openAccount(aliceJwt);
@@ -375,7 +374,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
         .andExpect(jsonPath("$.status").value("FROZEN"))
         .andExpect(jsonPath("$.version").value(2));
 
-    // Invalid state transition FROZEN -> FROZEN returns 409 INVALID_STATE_TRANSITION (FR-ACC-006)
+    // Invalid state transition FROZEN -> FROZEN returns 409 INVALID_STATE_TRANSITION
     mockMvc
         .perform(
             patch("/v1/accounts/" + aliceAcc.accountId() + "/status")
@@ -399,7 +398,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
         .andExpect(status().isUnprocessableEntity())
         .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_ACTIVE"));
 
-    // TS-13: AccountOpened duplicate + out-of-order AccountStatusChanged events
+    // AccountOpened duplicate + out-of-order AccountStatusChanged events
     UUID extAccId = UUID.randomUUID();
     UUID openEventId = UUID.randomUUID();
     String openedJson =
@@ -560,7 +559,7 @@ class PaymentsIntegrationIT extends AbstractPostgresIntegrationTest {
     Files.createDirectories(docsApi.getParent());
     Files.writeString(docsApi, openApiYaml);
 
-    // Purge jobs remove expired rows (FR-PAY-055, FR-PAY-065)
+    // Purge jobs remove expired rows
     UUID oldOutboxId = UUID.randomUUID();
     jdbc.sql(
             """

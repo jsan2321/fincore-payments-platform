@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Immutable transfer / deposit record (FR-PAY-020, FR-PAY-073). */
+/** Immutable transfer / deposit record. */
 public record Transfer(
     UUID id,
     TransferType type,

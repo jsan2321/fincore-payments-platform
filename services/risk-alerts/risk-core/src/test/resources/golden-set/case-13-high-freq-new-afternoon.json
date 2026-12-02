@@ -1,0 +1,16 @@
+{
+  "id": "case-13-high-freq-new-afternoon",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 40,
+    "level": "MEDIUM",
+    "indicators": ["HIGH_FREQUENCY", "NEW_BENEFICIARY"],
+    "amountToMeanRatio": 1.2,
+    "amountBucket": "BELOW_1K",
+    "recentTransferCount10m": 5,
+    "timeOfDayBucket": "AFTERNOON_12_18",
+    "historicalTransferCountBucket": "5_TO_20"
+  },
+  "expectedIndicatorsCovered": ["HIGH_FREQUENCY", "NEW_BENEFICIARY"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

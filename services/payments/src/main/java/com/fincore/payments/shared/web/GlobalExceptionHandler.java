@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-/** Maps domain, validation, and runtime exceptions to RFC 9457 Problem Details (FR-PLT-007). */
+/** Maps domain, validation, and runtime exceptions to RFC 9457 Problem Details. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

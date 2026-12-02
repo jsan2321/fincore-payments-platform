@@ -5,11 +5,7 @@ import com.fincore.payments.idempotency.application.IdempotencyService;
 import com.fincore.payments.idempotency.domain.IdempotencyKey;
 import com.fincore.payments.idempotency.domain.IdempotencyRecord;
 import com.fincore.payments.shared.domain.DomainException;
-import com.fincore.payments.shared.domain.IdempotencyInProgressException;
-import com.fincore.payments.shared.domain.IdempotencyKeyReusedException;
 import com.fincore.payments.shared.security.CallerPrincipal;
-import com.fincore.payments.transfers.application.TransferExecutionTxService.ExecutionOutcome;
-import com.fincore.payments.transfers.application.TransferExecutionTxService.PostingCommand;
 import com.fincore.payments.transfers.domain.TransferType;
 import com.fincore.payments.transfers.domain.TransferValidator;
 import io.micrometer.core.instrument.Counter;
@@ -23,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Coordinates transfer and deposit execution with validation, idempotency race handling, transient
- * DB retries, and metrics (FR-PAY-010, FR-PAY-020..026, FR-PAY-042, FR-PAY-050..054, NFR-OBS-002).
+ * DB retries, and metrics.
  */
 @Service
 public class TransferPostingService {
@@ -169,12 +165,12 @@ public class TransferPostingService {
     Optional<IdempotencyRecord> committed =
         idempotencyService.findCommitted(cmd.callerSub(), cmd.idempotencyKey());
     if (committed.isEmpty()) {
-      throw new IdempotencyInProgressException(
+      throw DomainException.idempotencyInProgress(
           "An identical request with this Idempotency-Key is currently in progress");
     }
     IdempotencyRecord rec = committed.get();
     if (!rec.fingerprint().equals(cmd.fingerprint())) {
-      throw new IdempotencyKeyReusedException(
+      throw DomainException.idempotencyKeyReused(
           "Idempotency-Key was already used with a different request payload");
     }
     return new ExecutionOutcome(rec.responseStatus(), rec.responseBody(), true);

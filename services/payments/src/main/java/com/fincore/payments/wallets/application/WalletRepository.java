@@ -15,12 +15,4 @@ public interface WalletRepository {
   List<LockedWallet> lockWalletsOrdered(UUID firstAccountId, UUID secondAccountId);
 
   void adjustBalance(UUID accountId, BigDecimal delta);
-
-  record LockedWallet(
-      UUID accountId,
-      String accountNumber,
-      String ownerId,
-      com.fincore.payments.wallets.domain.AccountStatus status,
-      com.fincore.payments.wallets.domain.WalletType type,
-      BigDecimal balance) {}
 }

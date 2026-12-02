@@ -6,19 +6,19 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Purges idempotency records older than configured retention (default 24h, FR-PAY-055). */
+/** Purges idempotency records older than configured retention (default 24h). */
 @Component
 public class IdempotencyPurgeJob {
 
   private static final Logger log = LoggerFactory.getLogger(IdempotencyPurgeJob.class);
 
-  private final IdempotencyPort idempotencyPort;
+  private final IdempotencyService idempotencyService;
   private final int retentionHours;
 
   public IdempotencyPurgeJob(
-      IdempotencyPort idempotencyPort,
+      IdempotencyService idempotencyService,
       @Value("${fincore.idempotency.retention-hours:24}") int retentionHours) {
-    this.idempotencyPort = idempotencyPort;
+    this.idempotencyService = idempotencyService;
     this.retentionHours = retentionHours;
   }
 
@@ -27,7 +27,7 @@ public class IdempotencyPurgeJob {
     int totalDeleted = 0;
     int batchDeleted;
     do {
-      batchDeleted = idempotencyPort.purgeExpired(retentionHours);
+      batchDeleted = idempotencyService.purgeExpired(retentionHours);
       totalDeleted += batchDeleted;
     } while (batchDeleted > 0);
     if (totalDeleted > 0) {

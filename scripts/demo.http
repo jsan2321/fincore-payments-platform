@@ -1,0 +1,311 @@
+### FinCore Payments — Local Interactive Requests (IntelliJ HTTP Client)
+### Start stack first: docker compose up --build -d
+
+@baseUrl = http://localhost:8080
+@alertsUrl = http://localhost:8081
+@devJwt = http://localhost:8090
+
+@custA_sub = 11111111-1111-1111-1111-111111111111
+@custB_sub = 22222222-2222-2222-2222-222222222222
+@analyst_sub = 33333333-3333-3333-3333-333333333333
+@admin_sub = 44444444-4444-4444-4444-444444444444
+
+@custA_account1 = 10000001-0000-4000-8000-000000000001
+@custB_account2 = 10000002-0000-4000-8000-000000000002
+
+### 0. Health check
+GET {{baseUrl}}/actuator/health/readiness
+
+### ---------------------------------------------------------------------------
+### 1. Fetch Local Dev Tokens (click the green ▶ once per session/hour)
+### ---------------------------------------------------------------------------
+
+### 1a. Admin token
+GET {{devJwt}}/token?sub={{admin_sub}}&group=ADMIN
+
+> {% client.global.set("adminToken", response.body.token); %}
+
+### 1b. Customer A token
+GET {{devJwt}}/token?sub={{custA_sub}}&group=CUSTOMER
+
+> {% client.global.set("customerAToken", response.body.token); %}
+
+### 1c. Customer B token
+GET {{devJwt}}/token?sub={{custB_sub}}&group=CUSTOMER
+
+> {% client.global.set("customerBToken", response.body.token); %}
+
+### 1d. Analyst token (for Risk & Alerts API)
+GET {{devJwt}}/token?sub={{analyst_sub}}&group=ANALYST
+
+> {% client.global.set("analystToken", response.body.token); %}
+
+### ---------------------------------------------------------------------------
+### 2. Money Movement (Admin Deposit -> Customer Transfer -> Idempotency)
+### ---------------------------------------------------------------------------
+
+### 2a. Fund Customer A account FC0000000001 (Admin)
+POST {{baseUrl}}/v1/deposits
+Authorization: Bearer {{adminToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "destinationAccountNumber": "FC0000000001",
+  "amount": "300.00",
+  "currency": "PEN",
+  "reference": "Demo funding"
+}
+
+### 2b. Transfer 120.00 PEN from Customer A to Customer B (FC0000000002)
+POST {{baseUrl}}/v1/transfers
+Authorization: Bearer {{customerAToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{custA_account1}}",
+  "destinationAccountNumber": "FC0000000002",
+  "amount": "120.00",
+  "currency": "PEN",
+  "reference": "Demo transfer"
+}
+
+### 2c. Idempotency replay test (send twice -> 2nd returns Idempotency-Replayed: true)
+POST {{baseUrl}}/v1/transfers
+Authorization: Bearer {{customerAToken}}
+Idempotency-Key: 99999999-9999-4999-8999-999999999901
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{custA_account1}}",
+  "destinationAccountNumber": "FC0000000002",
+  "amount": "10.00",
+  "currency": "PEN",
+  "reference": "Idempotency check"
+}
+
+### 2d. Idempotency conflict test (same key, different amount -> 409 IDEMPOTENCY_KEY_REUSED)
+POST {{baseUrl}}/v1/transfers
+Authorization: Bearer {{customerAToken}}
+Idempotency-Key: 99999999-9999-4999-8999-999999999901
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{custA_account1}}",
+  "destinationAccountNumber": "FC0000000002",
+  "amount": "15.00",
+  "currency": "PEN",
+  "reference": "Idempotency check"
+}
+
+### 2e. Fund Customer A with 15000.00 PEN (to test Risk & Alerts high-value transfer)
+POST {{baseUrl}}/v1/deposits
+Authorization: Bearer {{adminToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "destinationAccountNumber": "FC0000000001",
+  "amount": "15000.00",
+  "currency": "PEN",
+  "reference": "Large funding for risk demo"
+}
+
+### 2f. High-risk transfer: 12000.00 PEN to FC0000000003 (run 2b 5 times first to hit UNUSUAL_AMOUNT -> HIGH alert!)
+POST {{baseUrl}}/v1/transfers
+Authorization: Bearer {{customerAToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{custA_account1}}",
+  "destinationAccountNumber": "FC0000000003",
+  "amount": "12000.00",
+  "currency": "PEN",
+  "reference": "High-risk demo transfer"
+}
+
+### ---------------------------------------------------------------------------
+### 3. Wallets, Ledger & Transfers Queries
+### ---------------------------------------------------------------------------
+
+### 3a. Get Customer A wallet balance
+GET {{baseUrl}}/v1/wallets/{{custA_account1}}
+Authorization: Bearer {{customerAToken}}
+
+### 3b. Get Customer A ledger entries
+GET {{baseUrl}}/v1/wallets/{{custA_account1}}/ledger?limit=20
+Authorization: Bearer {{customerAToken}}
+
+### 3c. List Customer A transfers
+GET {{baseUrl}}/v1/transfers?limit=20
+Authorization: Bearer {{customerAToken}}
+
+### ---------------------------------------------------------------------------
+### 4. Accounts Management (MVP isolated module)
+### ---------------------------------------------------------------------------
+
+### 4a. List Customer A accounts
+GET {{baseUrl}}/v1/accounts
+Authorization: Bearer {{customerAToken}}
+
+### 4b. Open a new PEN account for Customer A (max 5)
+POST {{baseUrl}}/v1/accounts
+Authorization: Bearer {{customerAToken}}
+Content-Type: application/json
+
+{
+  "currency": "PEN"
+}
+
+### 4c. Freeze Customer A account (Admin)
+PATCH {{baseUrl}}/v1/accounts/{{custA_account1}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "FROZEN"
+}
+
+### 4d. Unfreeze Customer A account (Admin)
+PATCH {{baseUrl}}/v1/accounts/{{custA_account1}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### ---------------------------------------------------------------------------
+### 5. Create Your Own Customer & Account From Scratch (No Seed Data)
+### ---------------------------------------------------------------------------
+
+### 5a. Mint a token for a brand-new customer (generates a fresh random user ID)
+GET {{devJwt}}/token?sub={{$uuid}}&group=CUSTOMER
+
+> {% client.global.set("myToken", response.body.token); %}
+
+### 5b. Open a brand-new PEN account for that customer (auto-saves ID & number)
+POST {{baseUrl}}/v1/accounts
+Authorization: Bearer {{myToken}}
+Content-Type: application/json
+
+{
+  "currency": "PEN"
+}
+
+> {%
+  client.global.set("myAccountId", response.body.accountId);
+  client.global.set("myAccountNumber", response.body.accountNumber);
+%}
+
+### 5c. Deposit 500.00 PEN into your brand-new account (make sure 1a. Admin token ran first)
+POST {{baseUrl}}/v1/deposits
+Authorization: Bearer {{adminToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "destinationAccountNumber": "{{myAccountNumber}}",
+  "amount": "500.00",
+  "currency": "PEN",
+  "reference": "Initial funding for new customer"
+}
+
+### 5d. Transfer 75.00 PEN from your new account to FC0000000001
+POST {{baseUrl}}/v1/transfers
+Authorization: Bearer {{myToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{myAccountId}}",
+  "destinationAccountNumber": "FC0000000001",
+  "amount": "75.00",
+  "currency": "PEN",
+  "reference": "First transfer from new account"
+}
+
+### 5e. Check your new account balance & ledger (should be 425.00 PEN)
+GET {{baseUrl}}/v1/wallets/{{myAccountId}}
+Authorization: Bearer {{myToken}}
+
+###
+GET {{baseUrl}}/v1/wallets/{{myAccountId}}/ledger?limit=20
+Authorization: Bearer {{myToken}}
+
+### ---------------------------------------------------------------------------
+### 6. Risk & Alerts + S3 Daily Reports
+### ---------------------------------------------------------------------------
+
+### 6a. Alerts API health check
+GET {{alertsUrl}}/actuator/health/readiness
+
+### 6b. List OPEN alerts (captures latest alertId & transferId automatically)
+GET {{alertsUrl}}/v1/alerts?status=OPEN&limit=20
+Authorization: Bearer {{analystToken}}
+
+> {%
+  if (response.body.items && response.body.items.length > 0) {
+    client.global.set("latestAlertId", response.body.items[0].alertId);
+    client.global.set("latestTransferId", response.body.items[0].transferId);
+  }
+%}
+
+### 6c. Get risk assessment for latest alert transfer
+GET {{alertsUrl}}/v1/risk/assessments/{{latestTransferId}}
+Authorization: Bearer {{analystToken}}
+
+### Take the transferId returned from 2b and run:
+GET {{alertsUrl}}/v1/risk/assessments/dc932f15-191e-41c0-b9db-887afaeced24
+Authorization: Bearer {{analystToken}}
+
+### 6d. Get full alert detail + AI explanation
+GET {{alertsUrl}}/v1/alerts/{{latestAlertId}}
+Authorization: Bearer {{analystToken}}
+
+### 6d-ask. Ask a grounded analyst Q&A question about the alert
+POST {{alertsUrl}}/v1/alerts/{{latestAlertId}}/ask
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "question": "Why did UNUSUAL_AMOUNT trigger and what should I verify?"
+}
+
+### 6e. Move alert OPEN -> IN_REVIEW (Analyst only)
+PATCH {{alertsUrl}}/v1/alerts/{{latestAlertId}}
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "status": "IN_REVIEW",
+  "expectedVersion": 1
+}
+
+### 6f. Close alert IN_REVIEW -> CONFIRMED (Analyst only, note required)
+PATCH {{alertsUrl}}/v1/alerts/{{latestAlertId}}
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "status": "CONFIRMED",
+  "note": "Verified unusual transfer burst with customer.",
+  "expectedVersion": 2
+}
+
+### 6g. Generate daily summary report in S3 (use current UTC date YYYY-MM-DD)
+POST {{alertsUrl}}/v1/reports
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-02"
+}
+
+> {% client.global.set("reportId", response.body.reportId); %}
+
+### 6h. Get 15-minute pre-signed S3 download URL
+GET {{alertsUrl}}/v1/reports/{{reportId}}
+Authorization: Bearer {{analystToken}}

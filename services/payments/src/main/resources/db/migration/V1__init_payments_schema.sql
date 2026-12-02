@@ -1,4 +1,4 @@
--- FinCore Payments Schema (MVP) - FR-PAY-004, FR-PAY-030..034, FR-PAY-051, FR-PAY-060..065, FR-PAY-073..074
+-- FinCore Payments Schema (MVP)
 CREATE SCHEMA IF NOT EXISTS payments;
 
 CREATE SEQUENCE IF NOT EXISTS payments.account_number_seq
@@ -122,7 +122,7 @@ CREATE TABLE payments.processed_events (
     processed_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Append-only protection for ledger_entries (FR-PAY-030) and transfers (FR-PAY-073)
+-- Append-only protection for ledger_entries and transfers
 CREATE OR REPLACE FUNCTION payments.prevent_modification()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -141,7 +141,7 @@ CREATE TRIGGER trg_transfers_immutable
     BEFORE UPDATE OR DELETE ON payments.transfers
     FOR EACH ROW EXECUTE FUNCTION payments.prevent_modification();
 
--- System TREASURY wallet (FR-PAY-004): sole wallet permitted to hold a negative balance
+-- System TREASURY wallet: sole wallet permitted to hold a negative balance
 INSERT INTO payments.account_registry (
     account_id, account_number, owner_id, currency, status, registry_version
 ) VALUES (

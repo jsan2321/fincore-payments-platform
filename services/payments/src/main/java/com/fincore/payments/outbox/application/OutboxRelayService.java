@@ -17,10 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Polls {@code PENDING} outbox rows via {@code FOR UPDATE SKIP LOCKED} and publishes to SQS
- * (FR-PAY-061..064, NFR-PERF-002, NFR-REL-003).
- */
+/** Polls {@code PENDING} outbox rows via {@code FOR UPDATE SKIP LOCKED} and publishes to SQS . */
 @Service
 public class OutboxRelayService {
 

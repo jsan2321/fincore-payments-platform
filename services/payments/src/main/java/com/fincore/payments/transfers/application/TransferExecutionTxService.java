@@ -1,28 +1,21 @@
 package com.fincore.payments.transfers.application;
 
-import com.fincore.payments.idempotency.application.IdempotencyPort;
+import com.fincore.payments.idempotency.application.IdempotencyService;
 import com.fincore.payments.idempotency.domain.IdempotencyRecord;
-import com.fincore.payments.ledger.application.LedgerPort;
-import com.fincore.payments.outbox.application.OutboxPort;
+import com.fincore.payments.ledger.application.LedgerService;
+import com.fincore.payments.outbox.application.OutboxService;
 import com.fincore.payments.outbox.domain.TransferCompletedPayload;
-import com.fincore.payments.shared.domain.AccountNotActiveException;
-import com.fincore.payments.shared.domain.AccountNotFoundException;
-import com.fincore.payments.shared.domain.Currency;
-import com.fincore.payments.shared.domain.ForbiddenOperationException;
-import com.fincore.payments.shared.domain.IdempotencyKeyReusedException;
-import com.fincore.payments.shared.domain.InsufficientFundsException;
+import com.fincore.payments.shared.domain.DomainException;
 import com.fincore.payments.shared.domain.Money;
-import com.fincore.payments.shared.domain.SameAccountException;
 import com.fincore.payments.transfers.domain.Transfer;
 import com.fincore.payments.transfers.domain.TransferStatus;
 import com.fincore.payments.transfers.domain.TransferType;
 import com.fincore.payments.wallets.application.AccountRegistryPort;
+import com.fincore.payments.wallets.application.LockedWallet;
 import com.fincore.payments.wallets.application.WalletRepository;
-import com.fincore.payments.wallets.application.WalletRepository.LockedWallet;
 import com.fincore.payments.wallets.domain.AccountRegistryEntry;
 import com.fincore.payments.wallets.domain.AccountStatus;
 import com.fincore.payments.wallets.domain.WalletType;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -35,19 +28,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Executes a transfer or deposit inside a single PostgreSQL transaction (FR-PAY-025, FR-PAY-040,
- * FR-PAY-051, FR-PAY-060).
- */
+/** Executes a transfer or deposit inside a single PostgreSQL transaction. */
 @Service
 public class TransferExecutionTxService {
 
   private final AccountRegistryPort accountRegistryPort;
   private final WalletRepository walletRepository;
   private final TransferRepository transferRepository;
-  private final LedgerPort ledgerPort;
-  private final OutboxPort outboxPort;
-  private final IdempotencyPort idempotencyPort;
+  private final LedgerService ledgerService;
+  private final OutboxService outboxService;
+  private final IdempotencyService idempotencyService;
   private final PostPostingHook postPostingHook;
   private final ObjectMapper objectMapper;
 
@@ -55,17 +45,17 @@ public class TransferExecutionTxService {
       AccountRegistryPort accountRegistryPort,
       WalletRepository walletRepository,
       TransferRepository transferRepository,
-      LedgerPort ledgerPort,
-      OutboxPort outboxPort,
-      IdempotencyPort idempotencyPort,
+      LedgerService ledgerService,
+      OutboxService outboxService,
+      IdempotencyService idempotencyService,
       ObjectProvider<PostPostingHook> postPostingHookProvider,
       ObjectMapper objectMapper) {
     this.accountRegistryPort = accountRegistryPort;
     this.walletRepository = walletRepository;
     this.transferRepository = transferRepository;
-    this.ledgerPort = ledgerPort;
-    this.outboxPort = outboxPort;
-    this.idempotencyPort = idempotencyPort;
+    this.ledgerService = ledgerService;
+    this.outboxService = outboxService;
+    this.idempotencyService = idempotencyService;
     this.postPostingHook = postPostingHookProvider.getIfAvailable(() -> transferId -> {});
     this.objectMapper = objectMapper;
   }
@@ -73,11 +63,11 @@ public class TransferExecutionTxService {
   @Transactional
   public ExecutionOutcome execute(PostingCommand cmd) {
     Optional<IdempotencyRecord> existing =
-        idempotencyPort.find(cmd.callerSub(), cmd.idempotencyKey());
+        idempotencyService.find(cmd.callerSub(), cmd.idempotencyKey());
     if (existing.isPresent()) {
       IdempotencyRecord rec = existing.get();
       if (!rec.fingerprint().equals(cmd.fingerprint())) {
-        throw new IdempotencyKeyReusedException(
+        throw DomainException.idempotencyKeyReused(
             "Idempotency-Key was already used with a different request payload");
       }
       return new ExecutionOutcome(rec.responseStatus(), rec.responseBody(), true);
@@ -87,9 +77,9 @@ public class TransferExecutionTxService {
       AccountRegistryEntry sourceAccount =
           accountRegistryPort
               .findAccountById(cmd.sourceAccountId())
-              .orElseThrow(() -> new AccountNotFoundException("Source account not found"));
+              .orElseThrow(() -> DomainException.accountNotFound("Source account not found"));
       if (!sourceAccount.isOwnedBy(cmd.callerSub())) {
-        throw new ForbiddenOperationException("Caller does not own the source account");
+        throw DomainException.forbidden("Caller does not own the source account");
       }
     }
 
@@ -97,15 +87,15 @@ public class TransferExecutionTxService {
         accountRegistryPort
             .findAccountByNumber(cmd.destinationAccountNumber())
             .filter(a -> !"SYSTEM".equals(a.ownerId()))
-            .orElseThrow(() -> new AccountNotFoundException("Destination account not found"));
+            .orElseThrow(() -> DomainException.accountNotFound("Destination account not found"));
 
     UUID sourceId = cmd.sourceAccountId();
     UUID destId = destinationAccount.accountId();
     if (sourceId.equals(destId)) {
-      throw new SameAccountException("Source and destination accounts must differ");
+      throw DomainException.sameAccount("Source and destination accounts must differ");
     }
 
-    // Deterministic ascending UUID lock ordering to prevent AB/BA deadlocks (FR-PAY-040, TS-03)
+    // Deterministic ascending UUID lock ordering to prevent AB/BA deadlocks
     UUID firstId = sourceId.compareTo(destId) < 0 ? sourceId : destId;
     UUID secondId = sourceId.compareTo(destId) < 0 ? destId : sourceId;
     List<LockedWallet> locked = walletRepository.lockWalletsOrdered(firstId, secondId);
@@ -115,22 +105,22 @@ public class TransferExecutionTxService {
     LockedWallet sourceWallet = byId.get(sourceId);
     LockedWallet destWallet = byId.get(destId);
     if (sourceWallet == null) {
-      throw new AccountNotFoundException("Source account not found");
+      throw DomainException.accountNotFound("Source account not found");
     }
     if (destWallet == null) {
-      throw new AccountNotFoundException("Destination account not found");
+      throw DomainException.accountNotFound("Destination account not found");
     }
 
     if (cmd.type() == TransferType.TRANSFER && !sourceWallet.ownerId().equals(cmd.callerSub())) {
-      throw new ForbiddenOperationException("Caller does not own the source account");
+      throw DomainException.forbidden("Caller does not own the source account");
     }
     if (sourceWallet.status() != AccountStatus.ACTIVE
         || destWallet.status() != AccountStatus.ACTIVE) {
-      throw new AccountNotActiveException("Source or destination account is not ACTIVE");
+      throw DomainException.accountNotActive("Source or destination account is not ACTIVE");
     }
     if (sourceWallet.type() != WalletType.SYSTEM
         && sourceWallet.balance().compareTo(cmd.amount()) < 0) {
-      throw new InsufficientFundsException("Insufficient funds in source wallet");
+      throw DomainException.insufficientFunds("Insufficient funds in source wallet");
     }
 
     Instant now = Instant.now();
@@ -150,7 +140,7 @@ public class TransferExecutionTxService {
             now);
 
     transferRepository.insert(transfer);
-    ledgerPort.recordDoubleEntry(transferId, sourceId, destId, cmd.amount(), now);
+    ledgerService.recordDoubleEntry(transferId, sourceId, destId, cmd.amount(), now);
     walletRepository.adjustBalance(sourceId, cmd.amount().negate());
     walletRepository.adjustBalance(destId, cmd.amount());
 
@@ -166,10 +156,10 @@ public class TransferExecutionTxService {
             Money.format(cmd.amount()),
             cmd.currency().name(),
             now);
-    outboxPort.enqueueTransferCompleted(cmd.correlationId(), eventPayload);
+    outboxService.enqueueTransferCompleted(cmd.correlationId(), eventPayload);
 
     String responseJson = serializeResponse(transfer);
-    idempotencyPort.insert(
+    idempotencyService.insert(
         new IdempotencyRecord(
             cmd.callerSub(),
             cmd.idempotencyKey(),
@@ -202,24 +192,10 @@ public class TransferExecutionTxService {
             transfer.createdAt()));
   }
 
-  public record PostingCommand(
-      TransferType type,
-      UUID sourceAccountId,
-      String destinationAccountNumber,
-      BigDecimal amount,
-      Currency currency,
-      String reference,
-      String callerSub,
-      String idempotencyKey,
-      String fingerprint,
-      String correlationId) {}
-
-  public record ExecutionOutcome(int status, String bodyJson, boolean replayed) {}
-
-  public record TransferResult(
+  private record TransferResult(
       UUID transferId, String status, String amount, String currency, Instant createdAt) {}
 
-  public record DepositResult(
+  private record DepositResult(
       UUID transferId,
       String type,
       String status,

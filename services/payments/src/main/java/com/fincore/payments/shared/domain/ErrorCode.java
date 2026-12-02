@@ -2,7 +2,7 @@ package com.fincore.payments.shared.domain;
 
 import java.util.Locale;
 
-/** Canonical FinCore error codes from SRS Appendix A. */
+/** Canonical FinCore error codes. */
 public enum ErrorCode {
   VALIDATION_ERROR(400, "Validation error"),
   IDEMPOTENCY_KEY_MISSING(400, "Idempotency key missing"),

@@ -1,0 +1,16 @@
+{
+  "id": "case-01-nighttime-burst-max-score",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 100,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "HIGH_FREQUENCY", "NEW_BENEFICIARY", "ODD_HOURS"],
+    "amountToMeanRatio": 40.0,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 5,
+    "timeOfDayBucket": "LATE_NIGHT_00_05",
+    "historicalTransferCountBucket": "5_TO_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "HIGH_FREQUENCY", "NEW_BENEFICIARY", "ODD_HOURS"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

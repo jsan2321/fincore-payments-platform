@@ -1,0 +1,7 @@
+aws_region               = "us-east-1"
+github_repo              = "<your-github-username>/fincore"
+github_branch            = "main"
+owner                    = "<your-name>"
+tf_state_bucket_name     = "fincore-tfstate-<account-id>"
+monthly_budget_limit_usd = "15.0"
+budget_alert_emails      = ["you@example.com"]

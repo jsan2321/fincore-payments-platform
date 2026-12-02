@@ -1,0 +1,16 @@
+{
+  "id": "case-14-unusual-new-odd-hours",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 65,
+    "level": "MEDIUM",
+    "indicators": ["UNUSUAL_AMOUNT", "NEW_BENEFICIARY", "ODD_HOURS"],
+    "amountToMeanRatio": 7.7,
+    "amountBucket": "1K_TO_10K",
+    "recentTransferCount10m": 1,
+    "timeOfDayBucket": "LATE_NIGHT_00_05",
+    "historicalTransferCountBucket": "5_TO_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "NEW_BENEFICIARY", "ODD_HOURS"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "case-05-unusual-freq-new-morning",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 80,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "HIGH_FREQUENCY", "NEW_BENEFICIARY"],
+    "amountToMeanRatio": 6.8,
+    "amountBucket": "1K_TO_10K",
+    "recentTransferCount10m": 7,
+    "timeOfDayBucket": "MORNING_05_12",
+    "historicalTransferCountBucket": "5_TO_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "HIGH_FREQUENCY", "NEW_BENEFICIARY"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

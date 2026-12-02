@@ -6,7 +6,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 
-/** Validates that the JWT {@code aud} claim contains the expected FinCore audience (FR-PLT-003). */
+/** Validates that the JWT {@code aud} claim contains the expected FinCore audience. */
 public class AudienceValidator implements OAuth2TokenValidator<Jwt> {
 
   private static final OAuth2Error INVALID_AUDIENCE =

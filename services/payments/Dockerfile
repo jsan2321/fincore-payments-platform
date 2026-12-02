@@ -1,4 +1,4 @@
-# Multi-stage build for FinCore Payments Service (NFR-POR-003, multi-stage-dockerfile)
+# Multi-stage build for FinCore Payments Service
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /build
 

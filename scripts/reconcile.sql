@@ -1,4 +1,4 @@
--- FinCore Financial Reconciliation Queries (FR-PAY-031, 032, 033, 060, NFR-REL-002, TS-17)
+-- FinCore Financial Reconciliation Queries
 -- All queries MUST return 0 rows.
 
 -- 1. Negative balances on non-system wallets

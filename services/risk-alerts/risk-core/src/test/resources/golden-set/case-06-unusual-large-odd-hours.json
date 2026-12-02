@@ -1,0 +1,16 @@
+{
+  "id": "case-06-unusual-large-odd-hours",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 70,
+    "level": "HIGH",
+    "indicators": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "ODD_HOURS"],
+    "amountToMeanRatio": 3.5,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 1,
+    "timeOfDayBucket": "LATE_NIGHT_00_05",
+    "historicalTransferCountBucket": "GT_20"
+  },
+  "expectedIndicatorsCovered": ["UNUSUAL_AMOUNT", "LARGE_AMOUNT", "ODD_HOURS"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Materialized wallet balance (FR-PAY-032, FR-PAY-033). */
+/** Materialized wallet balance. */
 public record Wallet(UUID accountId, BigDecimal balance, WalletType type, Instant updatedAt) {
 
   public boolean isSystem() {

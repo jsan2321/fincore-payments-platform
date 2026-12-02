@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Immutable double-entry ledger row (FR-PAY-030, FR-PAY-031). */
+/** Immutable double-entry ledger row. */
 public record LedgerEntry(
     UUID id,
     UUID transferId,

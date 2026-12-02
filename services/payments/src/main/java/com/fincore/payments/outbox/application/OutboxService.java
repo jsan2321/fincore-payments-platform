@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
-public class OutboxService implements OutboxPort {
+public class OutboxService {
 
   public static final String PRODUCER = "payments-service";
 
@@ -20,7 +20,6 @@ public class OutboxService implements OutboxPort {
     this.objectMapper = objectMapper;
   }
 
-  @Override
   public UUID enqueueTransferCompleted(String correlationId, TransferCompletedPayload payload) {
     UUID eventId = UUID.randomUUID();
     Instant now = payload.completedAt();

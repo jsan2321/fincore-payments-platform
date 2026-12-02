@@ -13,7 +13,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Accepts or generates {@code X-Correlation-Id}, binds it to MDC, and echoes it (FR-PLT-004). */
+/** Accepts or generates {@code X-Correlation-Id}, binds it to MDC, and echoes it. */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {

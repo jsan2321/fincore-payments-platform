@@ -1,0 +1,4 @@
+Generate a JSON explanation for the following data-minimized deterministic risk signal.
+Cite only indicators and coarse buckets present in the JSON below:
+
+{{INPUT_JSON}}

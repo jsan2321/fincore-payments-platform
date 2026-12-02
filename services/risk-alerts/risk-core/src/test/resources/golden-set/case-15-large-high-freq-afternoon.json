@@ -1,0 +1,16 @@
+{
+  "id": "case-15-large-high-freq-afternoon",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 45,
+    "level": "MEDIUM",
+    "indicators": ["LARGE_AMOUNT", "HIGH_FREQUENCY"],
+    "amountToMeanRatio": null,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 5,
+    "timeOfDayBucket": "AFTERNOON_12_18",
+    "historicalTransferCountBucket": "COLD_START_LT_5"
+  },
+  "expectedIndicatorsCovered": ["LARGE_AMOUNT", "HIGH_FREQUENCY"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fincore.example/contracts/events/AccountOpened/v1.schema.json",
   "title": "AccountOpened v1",
-  "description": "Payload emitted when an account is opened (SRS section 5.3; Phase 4 SQS, MVP registry contract test).",
+  "description": "Payload emitted when an account is opened.",
   "type": "object",
   "required": [
     "accountId",

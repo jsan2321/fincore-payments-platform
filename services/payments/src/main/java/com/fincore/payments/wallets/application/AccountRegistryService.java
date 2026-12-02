@@ -1,9 +1,8 @@
 package com.fincore.payments.wallets.application;
 
-import com.fincore.payments.shared.domain.AccountNotFoundException;
 import com.fincore.payments.shared.domain.AccountNumber;
 import com.fincore.payments.shared.domain.Currency;
-import com.fincore.payments.shared.domain.ForbiddenOperationException;
+import com.fincore.payments.shared.domain.DomainException;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.wallets.domain.AccountRegistryEntry;
 import com.fincore.payments.wallets.domain.AccountStatus;
@@ -17,9 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Maintains the local account registry and wallet balances (FR-PAY-001, FR-PAY-002, FR-PAY-070).
- */
+/** Maintains the local account registry and wallet balances. */
 @Service
 public class AccountRegistryService implements AccountRegistryPort {
 
@@ -125,14 +122,14 @@ public class AccountRegistryService implements AccountRegistryPort {
     AccountRegistryEntry account =
         registryRepository
             .findById(accountId)
-            .orElseThrow(() -> new AccountNotFoundException("Account not found"));
+            .orElseThrow(() -> DomainException.accountNotFound("Account not found"));
     if (!caller.isAdmin() && !account.isOwnedBy(caller.sub())) {
-      throw new ForbiddenOperationException("Caller does not own this wallet");
+      throw DomainException.forbidden("Caller does not own this wallet");
     }
     Wallet wallet =
         walletRepository
             .findById(accountId)
-            .orElseThrow(() -> new AccountNotFoundException("Wallet not found"));
+            .orElseThrow(() -> DomainException.accountNotFound("Wallet not found"));
     return new WalletView(
         account.accountId(),
         account.accountNumber(),
@@ -140,11 +137,4 @@ public class AccountRegistryService implements AccountRegistryPort {
         account.currency(),
         wallet.updatedAt());
   }
-
-  public record WalletView(
-      UUID accountId,
-      String accountNumber,
-      java.math.BigDecimal balance,
-      Currency currency,
-      Instant updatedAt) {}
 }

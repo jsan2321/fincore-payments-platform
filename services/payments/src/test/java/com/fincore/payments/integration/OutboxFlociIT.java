@@ -190,7 +190,7 @@ class OutboxFlociIT extends AbstractPostgresIntegrationTest {
     assertThat(delivered.get("payload").get("transferId").asText())
         .isEqualTo(transferId.toString());
 
-    // Validate real delivered SQS message against JSON Schemas (TS-18)
+    // Validate real delivered SQS message against JSON Schemas
     SchemaRegistry registry =
         SchemaRegistry.withDefaultDialect(
             SpecificationVersion.DRAFT_2020_12,

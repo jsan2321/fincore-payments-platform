@@ -12,8 +12,9 @@ FinCore is organized as a monorepo with independent bounded contexts and zero sh
   - **Idempotency:** Money-moving `POST` endpoints require `Idempotency-Key` with SHA-256 request fingerprinting, replay responses (`Idempotency-Replayed: true`), and `409` conflict protection.
   - **Transactional Outbox:** `TransferCompleted` v1 events are polled with `FOR UPDATE SKIP LOCKED` and published to SQS (`q-payments-to-risk`).
   - **Isolated `accounts` module (MVP):** Exposes account creation, listing, and freeze/unfreeze behind `AccountRegistryPort` without ever storing or returning balances.
-- **Risk & Alerts (`services/risk-alerts`)** — Plain Java 21 Lambda modules (`risk-core`, `risk-scorer`, `alerts-api`) with JSON Schema consumer contract tests (`Phase 2` implementation in progress).
-- **Local AWS emulation (`docker-compose.yml`)** — PostgreSQL 16, **Floci** (`floci/floci:2.6.0` on `:4566` for SQS, DynamoDB, and S3), and a zero-dependency local RS256 JWKS/JWT issuer (`dev-jwt` on `:8090`).
+- **Risk & Alerts (`services/risk-alerts`)** — Plain Java 21 Lambdas (`risk-core`, `risk-scorer`, `alerts-api`, zero Spring) with deterministic rule scoring (`v1`), Welford behavior baselines, atomic DynamoDB `TransactWriteItems` + `ProcessedEvent` deduplication, data-minimized `AiExplainer` (`StubExplainer` + `BedrockExplainer` with 15-case golden set), analyst alert workflow, and S3 daily reports (`contracts/openapi/risk-alerts.v1.yaml`).
+- **CI/CD & AWS Infrastructure (`infrastructure/`, `.github/workflows/`)** — Two-stack Terraform (`persistent` for ECR/OIDC/Cognito/Budgets + `ephemeral` for VPC without NAT Gateway, RDS, ECS Fargate, API Gateway HTTP API, SQS/DLQ, DynamoDB, Java 21 Lambdas, Bedrock Guardrail, S3 reports, and CloudWatch alarms/dashboard), plus hardened GitHub Actions (`ci.yml`, `deploy.yml`, `destroy.yml`, `codeql.yml`) using AWS OIDC.
+- **Local AWS emulation (`docker-compose.yml`)** — PostgreSQL 16, **Floci** (`floci/floci:2.6.0` on `:4566` for SQS, DynamoDB, and S3), local RS256 JWKS/JWT issuer (`dev-jwt` on `:8090`), Payments (`:8080`), `risk-scorer-local`, and `alerts-api-local` (`:8081`).
 
 ## Repository layout
 
@@ -47,6 +48,8 @@ This starts:
 - `floci` (`:4566`) + `floci-init` — bootstraps `q-payments-to-risk` (+ DLQ), DynamoDB tables, and S3 bucket `fincore-reports-local`
 - `dev-jwt` (`:8090`) — local RS256 JWKS server (`/.well-known/jwks.json`)
 - `payments` (`:8080`) — Payments API & Swagger UI (`http://localhost:8080/swagger-ui.html`)
+- `risk-scorer-local` — polls Floci `q-payments-to-risk` and invokes `RiskScorerHandler`
+- `alerts-api-local` (`:8081`) — Risk & Alerts HTTP API (`LocalHttpServer` -> `AlertsApiHandler`)
 
 ### 2. Mint local dev JWTs
 
@@ -112,6 +115,6 @@ Each service builds and verifies independently (Spotless formatting, Checkstyle,
 # Payments (unit, ArchUnit, contract, Testcontainers PostgreSQL + Floci ITs, JaCoCo >= 80%)
 ./services/payments/mvnw -f services/payments/pom.xml verify
 
-# Risk & Alerts (contract tests & build hygiene)
+# Risk & Alerts (unit, ArchUnit, 100% rules coverage, golden set, Testcontainers Floci ITs)
 ./services/risk-alerts/mvnw -f services/risk-alerts/pom.xml verify
 ```

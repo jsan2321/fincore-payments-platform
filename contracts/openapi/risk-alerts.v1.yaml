@@ -1,0 +1,156 @@
+openapi: 3.0.3
+info:
+  title: FinCore Risk & Alerts API
+  version: 1.0.0
+  description: Deterministic risk assessments, analyst alert workflow, AI explanations, and daily S3 reports.
+paths:
+  /v1/alerts:
+    get:
+      summary: List alerts filtered by status and optional risk level (Analyst/Admin)
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [OPEN, IN_REVIEW, DISMISSED, CONFIRMED]
+            default: OPEN
+        - in: query
+          name: level
+          schema:
+            type: string
+            enum: [LOW, MEDIUM, HIGH]
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Cursor-paginated alerts
+  /v1/alerts/{id}:
+    get:
+      summary: Get full alert detail, assessment, AI explanation, and status history (Analyst/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Alert details
+        "404":
+          description: Alert not found (RFC 9457 application/problem+json)
+    patch:
+      summary: Transition alert status OPEN -> IN_REVIEW -> DISMISSED | CONFIRMED (Analyst only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, expectedVersion]
+              properties:
+                status:
+                  type: string
+                  enum: [IN_REVIEW, DISMISSED, CONFIRMED]
+                note:
+                  type: string
+                expectedVersion:
+                  type: integer
+                  format: int64
+      responses:
+        "200":
+          description: Updated alert
+        "409":
+          description: INVALID_STATE_TRANSITION or VERSION_CONFLICT
+  /v1/alerts/{id}/ask:
+    post:
+      summary: Ask a grounded analyst Q&A question about an alert (Analyst/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        "200":
+          description: Grounded non-decisive Q&A answer with source and promptVersion
+        "400":
+          description: Invalid question or UUID (RFC 9457 application/problem+json)
+        "404":
+          description: Alert not found
+  /v1/risk/assessments/{transferId}:
+    get:
+      summary: Get deterministic risk assessment by transferId (Analyst/Admin)
+      parameters:
+        - in: path
+          name: transferId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Risk assessment
+        "404":
+          description: Assessment not found
+  /v1/reports:
+    post:
+      summary: Generate daily summary report and upload to S3 (Analyst/Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date]
+              properties:
+                date:
+                  type: string
+                  format: date
+      responses:
+        "201":
+          description: Report generated
+  /v1/reports/{id}:
+    get:
+      summary: Get 15-minute pre-signed S3 download URL for report (Analyst/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Pre-signed URL payload
+        "404":
+          description: Report not found

@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Purges PUBLISHED outbox rows older than 7 days (FR-PAY-065). */
+/** Purges PUBLISHED outbox rows older than 7 days. */
 @Component
 public class OutboxPurgeJob {
 

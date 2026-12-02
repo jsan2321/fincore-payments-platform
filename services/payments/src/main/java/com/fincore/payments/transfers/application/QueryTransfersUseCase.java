@@ -1,8 +1,6 @@
 package com.fincore.payments.transfers.application;
 
-import com.fincore.payments.shared.domain.AccountNotFoundException;
-import com.fincore.payments.shared.domain.ForbiddenOperationException;
-import com.fincore.payments.shared.domain.TransferNotFoundException;
+import com.fincore.payments.shared.domain.DomainException;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.shared.web.CursorCodec;
 import com.fincore.payments.shared.web.CursorPage;
@@ -15,7 +13,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Read queries for transfers with customer ownership filtering (FR-PAY-072). */
+/** Read queries for transfers with customer ownership filtering. */
 @Service
 public class QueryTransfersUseCase {
 
@@ -33,7 +31,7 @@ public class QueryTransfersUseCase {
     Transfer transfer =
         transferRepository
             .findById(transferId)
-            .orElseThrow(() -> new TransferNotFoundException("Transfer not found"));
+            .orElseThrow(() -> DomainException.transferNotFound("Transfer not found"));
 
     if (!caller.isAdmin()) {
       boolean ownsSource =
@@ -47,7 +45,7 @@ public class QueryTransfersUseCase {
               .map(a -> a.isOwnedBy(caller.sub()))
               .orElse(false);
       if (!ownsSource && !ownsDest) {
-        throw new TransferNotFoundException("Transfer not found");
+        throw DomainException.transferNotFound("Transfer not found");
       }
     }
     return transfer;
@@ -65,9 +63,9 @@ public class QueryTransfersUseCase {
       AccountRegistryEntry account =
           accountRegistryPort
               .findAccountById(accountId)
-              .orElseThrow(() -> new AccountNotFoundException("Account not found"));
+              .orElseThrow(() -> DomainException.accountNotFound("Account not found"));
       if (!account.isOwnedBy(caller.sub())) {
-        throw new ForbiddenOperationException("Caller does not own the requested account");
+        throw DomainException.forbidden("Caller does not own the requested account");
       }
     }
 

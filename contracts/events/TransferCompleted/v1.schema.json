@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fincore.example/contracts/events/TransferCompleted/v1.schema.json",
   "title": "TransferCompleted v1",
-  "description": "Payload emitted by payments-service when a transfer or deposit commits (SRS section 5.3). Opaque IDs only; no PII or free text.",
+  "description": "Payload emitted by payments-service when a transfer or deposit commits. Opaque IDs only; no PII or free text.",
   "type": "object",
   "required": [
     "transferId",

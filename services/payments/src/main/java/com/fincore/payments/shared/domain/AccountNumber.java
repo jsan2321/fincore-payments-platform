@@ -11,11 +11,11 @@ public record AccountNumber(String value) {
   public AccountNumber {
     Objects.requireNonNull(value, "accountNumber must not be null");
     if (!FORMAT.matcher(value).matches()) {
-      throw new ValidationException("Account number must match FC followed by 10 digits");
+      throw DomainException.validation("Account number must match FC followed by 10 digits");
     }
   }
 
-  /** Masks account number for logs per NFR-SEC-006 (e.g., {@code FC********42}). */
+  /** Masks account number for logs (e.g., {@code FC********42}). */
   public static String mask(String accountNumber) {
     if (accountNumber == null || accountNumber.length() < 4) {
       return "FC**********";

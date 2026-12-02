@@ -8,10 +8,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Consumes {@code AccountOpened} and {@code AccountStatusChanged} event envelopes (FR-PAY-001,
- * FR-PAY-002, FR-PAY-074; tested in MVP by TS-13, wired to SQS in Phase 4).
- */
+/** Consumes {@code AccountOpened} and {@code AccountStatusChanged} event envelopes. */
 @Component
 public class AccountEventConsumer {
 

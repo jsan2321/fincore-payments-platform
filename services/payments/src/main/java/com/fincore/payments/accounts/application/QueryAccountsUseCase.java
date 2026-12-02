@@ -1,6 +1,6 @@
 package com.fincore.payments.accounts.application;
 
-import com.fincore.payments.shared.domain.AccountNotFoundException;
+import com.fincore.payments.shared.domain.DomainException;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.shared.web.CursorCodec;
 import com.fincore.payments.shared.web.CursorPage;
@@ -12,9 +12,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Reads account metadata (no balances) enforcing ownership (FR-ACC-005, FR-ACC-010, FR-ACC-013).
- */
+/** Reads account metadata (no balances) enforcing ownership. */
 @Service
 public class QueryAccountsUseCase {
 
@@ -51,9 +49,9 @@ public class QueryAccountsUseCase {
         accountRegistryPort
             .findAccountById(accountId)
             .filter(a -> !"SYSTEM".equals(a.ownerId()))
-            .orElseThrow(() -> new AccountNotFoundException("Account not found"));
+            .orElseThrow(() -> DomainException.accountNotFound("Account not found"));
     if (!caller.isAdmin() && !entry.isOwnedBy(caller.sub())) {
-      throw new AccountNotFoundException("Account not found");
+      throw DomainException.accountNotFound("Account not found");
     }
     return entry;
   }

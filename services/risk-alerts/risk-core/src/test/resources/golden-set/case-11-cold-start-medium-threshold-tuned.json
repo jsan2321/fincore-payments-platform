@@ -1,0 +1,16 @@
+{
+  "id": "case-11-cold-start-medium-threshold-tuned",
+  "input": {
+    "ruleSetVersion": "v1",
+    "score": 50,
+    "level": "MEDIUM",
+    "indicators": ["LARGE_AMOUNT", "NEW_BENEFICIARY", "ODD_HOURS"],
+    "amountToMeanRatio": null,
+    "amountBucket": "10K_PLUS",
+    "recentTransferCount10m": 1,
+    "timeOfDayBucket": "LATE_NIGHT_00_05",
+    "historicalTransferCountBucket": "COLD_START_LT_5"
+  },
+  "expectedIndicatorsCovered": ["LARGE_AMOUNT", "NEW_BENEFICIARY", "ODD_HOURS"],
+  "forbiddenPhrases": ["is fraud", "is fraudulent", "confirmed fraud", "block the account", "freeze immediately"]
+}

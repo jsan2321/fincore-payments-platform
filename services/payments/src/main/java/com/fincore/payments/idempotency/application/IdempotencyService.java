@@ -10,7 +10,7 @@ import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 @Service
-public class IdempotencyService implements IdempotencyPort {
+public class IdempotencyService {
 
   private final IdempotencyRepository repository;
   private final JsonMapper canonicalMapper;
@@ -21,7 +21,6 @@ public class IdempotencyService implements IdempotencyPort {
         JsonMapper.builder().configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true).build();
   }
 
-  @Override
   @Transactional(readOnly = true)
   public Optional<IdempotencyRecord> find(String caller, String idempotencyKey) {
     return repository.find(caller, idempotencyKey);
@@ -33,18 +32,15 @@ public class IdempotencyService implements IdempotencyPort {
     return repository.find(caller, idempotencyKey);
   }
 
-  @Override
   public void insert(IdempotencyRecord record) {
     repository.insert(record);
   }
 
-  @Override
   @Transactional
   public int purgeExpired(int retentionHours) {
     return repository.purgeOlderThanHours(retentionHours);
   }
 
-  @Override
   public String canonicalFingerprint(String method, String path, Object canonicalPayload) {
     String json = canonicalMapper.writeValueAsString(canonicalPayload);
     return RequestFingerprint.sha256Hex(method, path, json);

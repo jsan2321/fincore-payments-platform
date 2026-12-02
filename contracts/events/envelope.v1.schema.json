@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fincore.example/contracts/events/envelope.v1.schema.json",
   "title": "FinCore Event Envelope v1",
-  "description": "Standard envelope for all cross-service events published over SQS (SRS section 3.2).",
+  "description": "Standard envelope for all cross-service events published over SQS.",
   "type": "object",
   "required": [
     "eventId",

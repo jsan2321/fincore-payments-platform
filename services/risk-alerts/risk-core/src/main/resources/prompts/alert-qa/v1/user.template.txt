@@ -1,0 +1,3 @@
+Answer the analyst's question grounded strictly in the sanitized alert context JSON below.
+
+{{INPUT_JSON}}

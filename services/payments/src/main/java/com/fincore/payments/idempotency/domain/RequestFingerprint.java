@@ -5,7 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
-/** Computes SHA-256 fingerprint of HTTP method, path, and canonical body (FR-PAY-051). */
+/** Computes SHA-256 fingerprint of HTTP method, path, and canonical body. */
 public final class RequestFingerprint {
 
   private RequestFingerprint() {}

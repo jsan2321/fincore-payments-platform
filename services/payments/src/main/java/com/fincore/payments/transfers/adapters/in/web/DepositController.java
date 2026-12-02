@@ -1,16 +1,13 @@
 package com.fincore.payments.transfers.adapters.in.web;
 
 import com.fincore.payments.shared.security.CallerPrincipal;
-import com.fincore.payments.shared.web.StrictStringDeserializer;
-import com.fincore.payments.transfers.application.TransferExecutionTxService.ExecutionOutcome;
+import com.fincore.payments.transfers.adapters.in.web.dto.CreateDepositRequest;
+import com.fincore.payments.transfers.application.ExecutionOutcome;
 import com.fincore.payments.transfers.application.TransferPostingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.annotation.JsonDeserialize;
 
 @RestController
 @RequestMapping("/v1/deposits")
@@ -58,10 +54,4 @@ public class DepositController {
     }
     return builder.body(outcome.bodyJson());
   }
-
-  public record CreateDepositRequest(
-      @NotBlank @Pattern(regexp = "^FC\\d{10}$") String destinationAccountNumber,
-      @NotBlank @JsonDeserialize(using = StrictStringDeserializer.class) String amount,
-      @NotBlank String currency,
-      @Size(max = 140) String reference) {}
 }

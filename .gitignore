@@ -17,7 +17,7 @@ out/
 .DS_Store
 Thumbs.db
 
-# Environment & local secrets (NFR-SEC-003)
+# Environment & local secrets
 .env
 .env.*
 !.env.example
@@ -25,11 +25,13 @@ scripts/dev-jwt/.keys/
 *.pem
 *.key
 
-# Terraform (FR-INF-002)
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
+*.tfvars
+!*.tfvars.example
 crash.log
 override.tf
 override.tf.json

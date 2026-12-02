@@ -1,8 +1,7 @@
 package com.fincore.payments.ledger.application;
 
 import com.fincore.payments.ledger.domain.LedgerEntry;
-import com.fincore.payments.shared.domain.AccountNotFoundException;
-import com.fincore.payments.shared.domain.ForbiddenOperationException;
+import com.fincore.payments.shared.domain.DomainException;
 import com.fincore.payments.shared.security.CallerPrincipal;
 import com.fincore.payments.shared.web.CursorCodec;
 import com.fincore.payments.shared.web.CursorPage;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class LedgerService implements LedgerPort {
+public class LedgerService {
 
   private final LedgerRepository ledgerRepository;
   private final AccountRegistryPort accountRegistryPort;
@@ -26,7 +25,6 @@ public class LedgerService implements LedgerPort {
     this.accountRegistryPort = accountRegistryPort;
   }
 
-  @Override
   public void recordDoubleEntry(
       UUID transferId,
       UUID sourceAccountId,
@@ -43,9 +41,9 @@ public class LedgerService implements LedgerPort {
     AccountRegistryEntry account =
         accountRegistryPort
             .findAccountById(accountId)
-            .orElseThrow(() -> new AccountNotFoundException("Account not found"));
+            .orElseThrow(() -> DomainException.accountNotFound("Account not found"));
     if (!caller.isAdmin() && !account.isOwnedBy(caller.sub())) {
-      throw new ForbiddenOperationException("Caller does not own this wallet");
+      throw DomainException.forbidden("Caller does not own this wallet");
     }
     CursorCodec.Cursor cursor = CursorCodec.decode(cursorParam);
     Instant cursorTs = cursor == null ? null : cursor.createdAt();
