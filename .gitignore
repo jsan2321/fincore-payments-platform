@@ -1,7 +1,7 @@
 # Build outputs
 target/
 build/
-out/
+/out/
 *.jar
 *.war
 *.ear

@@ -10,10 +10,10 @@ terraform {
 
   # Remote state with S3 native lockfile (uncomment after running scripts/bootstrap-tf-state.sh):
   backend "s3" {
-     bucket       = "fincore-tfstate-474668421198"
-     key          = "persistent/terraform.tfstate"
-     region       = "us-east-1"
-     encrypt      = true
-     use_lockfile = true
+    bucket       = "fincore-tfstate-474668421198"
+    key          = "persistent/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }

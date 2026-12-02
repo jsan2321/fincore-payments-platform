@@ -150,9 +150,9 @@ data "aws_iam_policy_document" "github_assume_role" {
     }
 
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [local.oidc_sub_main]
+      values   = [local.oidc_sub_main, local.oidc_sub_uniqued]
     }
   }
 }
