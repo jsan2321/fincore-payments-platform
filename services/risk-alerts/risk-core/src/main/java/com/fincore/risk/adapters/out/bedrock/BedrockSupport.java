@@ -73,7 +73,11 @@ final class BedrockSupport {
       }
 
       ConverseResponse resp = client.converse(req.build());
-      return resp.output().message().content().get(0).text();
+      return resp.output().message().content().stream()
+          .map(ContentBlock::text)
+          .filter(text -> text != null && !text.isBlank())
+          .findFirst()
+          .orElse("");
     };
   }
 
@@ -81,15 +85,21 @@ final class BedrockSupport {
     if (rawText == null) {
       return "";
     }
-    String trimmed = rawText.trim();
-    if (trimmed.startsWith("```")) {
-      int firstNewline = trimmed.indexOf('\n');
-      int lastFence = trimmed.lastIndexOf("```");
-      if (firstNewline > 0 && lastFence > firstNewline) {
-        return trimmed.substring(firstNewline + 1, lastFence).trim();
+    String text = rawText.trim();
+    int openFence = text.indexOf("```");
+    if (openFence >= 0) {
+      int lineAfterOpen = text.indexOf('\n', openFence);
+      int closeFence = text.lastIndexOf("```");
+      if (lineAfterOpen > openFence && closeFence > lineAfterOpen) {
+        text = text.substring(lineAfterOpen + 1, closeFence).trim();
       }
     }
-    return trimmed;
+    int firstBrace = text.indexOf('{');
+    int lastBrace = text.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      return text.substring(firstBrace, lastBrace + 1).trim();
+    }
+    return text;
   }
 
   static void assertNoForbiddenPhrases(String combinedText) {

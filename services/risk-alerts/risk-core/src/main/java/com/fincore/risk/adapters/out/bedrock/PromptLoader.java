@@ -9,8 +9,8 @@ import java.nio.charset.StandardCharsets;
 /** Loads versioned prompt templates and renders data-minimized user prompts. */
 public final class PromptLoader {
 
-  public static final String DEFAULT_VERSION = "alert-explanation/v1";
-  public static final String DEFAULT_QA_VERSION = "alert-qa/v1";
+  public static final String DEFAULT_VERSION = "alert-explanation/v2";
+  public static final String DEFAULT_QA_VERSION = "alert-qa/v2";
 
   private PromptLoader() {}
 

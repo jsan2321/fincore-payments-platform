@@ -21,6 +21,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+http-client.private.env.json
 scripts/dev-jwt/.keys/
 *.pem
 *.key

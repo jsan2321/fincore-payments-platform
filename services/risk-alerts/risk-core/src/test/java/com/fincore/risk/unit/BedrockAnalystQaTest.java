@@ -92,9 +92,26 @@ class BedrockAnalystQaTest {
 
     AnalystQaAnswer answer = qa.answer(sampleInput());
     assertThat(answer.source()).isEqualTo(ExplanationSource.BEDROCK);
-    assertThat(answer.promptVersion()).isEqualTo("alert-qa/v1");
+    assertThat(answer.promptVersion()).isEqualTo("alert-qa/v2");
     assertThat(answer.modelId()).isEqualTo("amazon.nova-micro-v1:0");
     assertThat(answer.citedSignals()).containsExactly("UNUSUAL_AMOUNT", "LARGE_AMOUNT");
+  }
+
+  @Test
+  void proseWrappedAndFencedQaJsonFromBedrockIsExtractedCleanly() {
+    BedrockAnalystQa qa =
+        new BedrockAnalystQa(
+            "amazon.nova-micro-v1:0",
+            50,
+            BUNDLE,
+            MAPPER,
+            (date, cap) -> true,
+            (sys, usr) -> "Here is the answer:\n```json\n" + validQaJson() + "\n```\nEnd.",
+            FIXED_CLOCK);
+
+    AnalystQaAnswer answer = qa.answer(sampleInput());
+    assertThat(answer.source()).isEqualTo(ExplanationSource.BEDROCK);
+    assertThat(answer.promptVersion()).isEqualTo("alert-qa/v2");
   }
 
   @Test

@@ -12,7 +12,7 @@ import java.util.List;
 /** Deterministic template explainer used in local/CI environments and as Bedrock fallback . */
 public class StubExplainer implements AiExplainer {
 
-  public static final String PROMPT_VERSION = "alert-explanation/v1";
+  public static final String PROMPT_VERSION = PromptLoader.DEFAULT_VERSION;
   public static final String DISCLAIMER =
       "Automated risk template summary for human analyst review only. This is not a fraud determination and no automated action was taken.";
 

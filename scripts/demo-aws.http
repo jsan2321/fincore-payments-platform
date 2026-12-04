@@ -1,0 +1,249 @@
+### FinCore Payments & Risk — Live AWS Requests (IntelliJ HTTP Client / VS Code REST Client)
+### Prerequisites:
+###   1. Ephemeral stack deployed via GitHub Actions (`deploy.yml`)
+###   2. Set @apiUrl below to the `api_gateway_url` output from the deploy Job Summary
+###   3. Fetch Cognito IdTokens via AWS CLI and paste them below (or store them in gitignored `http-client.private.env.json`):
+###        aws cognito-idp initiate-auth --region us-east-1 --auth-flow USER_PASSWORD_AUTH --client-id <APP_CLIENT_ID> --auth-parameters USERNAME=admin@fincore.example,PASSWORD='<ADMIN_PASS>' --query AuthenticationResult.IdToken --output text
+###        aws cognito-idp initiate-auth --region us-east-1 --auth-flow USER_PASSWORD_AUTH --client-id <APP_CLIENT_ID> --auth-parameters USERNAME=customer@fincore.example,PASSWORD='<CUST_PASS>' --query AuthenticationResult.IdToken --output text
+###        aws cognito-idp initiate-auth --region us-east-1 --auth-flow USER_PASSWORD_AUTH --client-id <APP_CLIENT_ID> --auth-parameters USERNAME=analyst@fincore.example,PASSWORD='<ANALYST_PASS>' --query AuthenticationResult.IdToken --output text
+
+@apiUrl = https://<api-id>.execute-api.us-east-1.amazonaws.com
+
+@adminToken = <PASTE_ADMIN_ID_TOKEN>
+@customerToken = <PASTE_CUSTOMER_ID_TOKEN>
+@analystToken = <PASTE_ANALYST_ID_TOKEN>
+
+### ---------------------------------------------------------------------------
+### 1. Accounts Setup (Customer)
+### ---------------------------------------------------------------------------
+
+### 1a. Open source PEN account (auto-saves srcAccountId & srcAccountNumber)
+POST {{apiUrl}}/v1/accounts
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "currency": "PEN"
+}
+
+> {%
+  client.global.set("srcAccountId", response.body.accountId);
+  client.global.set("srcAccountNumber", response.body.accountNumber);
+%}
+
+### 1b. Open baseline destination PEN account (auto-saves destAccountId & destAccountNumber)
+POST {{apiUrl}}/v1/accounts
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "currency": "PEN"
+}
+
+> {%
+  client.global.set("destAccountId", response.body.accountId);
+  client.global.set("destAccountNumber", response.body.accountNumber);
+%}
+
+### 1c. List customer accounts
+GET {{apiUrl}}/v1/accounts
+Authorization: Bearer {{customerToken}}
+
+### ---------------------------------------------------------------------------
+### 2. Money Movement & Idempotency (Admin Deposit -> Customer Transfers)
+### ---------------------------------------------------------------------------
+
+### 2a. Fund source account with 16,000.00 PEN (Admin)
+POST {{apiUrl}}/v1/deposits
+Authorization: Bearer {{adminToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "destinationAccountNumber": "{{srcAccountNumber}}",
+  "amount": "16000.00",
+  "currency": "PEN",
+  "reference": "AWS demo funding"
+}
+
+### 2b. Baseline 100.00 PEN transfer (run 5 times to exit cold-start < 5 transfers)
+POST {{apiUrl}}/v1/transfers
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{srcAccountId}}",
+  "destinationAccountNumber": "{{destAccountNumber}}",
+  "amount": "100.00",
+  "currency": "PEN",
+  "reference": "Baseline transfer"
+}
+
+### 2c. Idempotency replay test (send twice -> 2nd returns Idempotency-Replayed: true)
+POST {{apiUrl}}/v1/transfers
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: 99999999-9999-4999-8999-999999999901
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{srcAccountId}}",
+  "destinationAccountNumber": "{{destAccountNumber}}",
+  "amount": "10.00",
+  "currency": "PEN",
+  "reference": "AWS idempotency check"
+}
+
+### 2d. Idempotency conflict test (same key, different amount -> 409 IDEMPOTENCY_KEY_REUSED)
+POST {{apiUrl}}/v1/transfers
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: 99999999-9999-4999-8999-999999999901
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{srcAccountId}}",
+  "destinationAccountNumber": "{{destAccountNumber}}",
+  "amount": "15.00",
+  "currency": "PEN",
+  "reference": "AWS idempotency check"
+}
+
+### 2e. Open 3rd PEN account as a new destination (auto-saves newDestAccountNumber)
+POST {{apiUrl}}/v1/accounts
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "currency": "PEN"
+}
+
+> {%
+  client.global.set("newDestAccountNumber", response.body.accountNumber);
+%}
+
+### 2f. High-risk transfer: 12,000.00 PEN to new destination -> triggers HIGH alert + Bedrock explanation
+POST {{apiUrl}}/v1/transfers
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{srcAccountId}}",
+  "destinationAccountNumber": "{{newDestAccountNumber}}",
+  "amount": "12000.00",
+  "currency": "PEN",
+  "reference": "AWS high-risk demo transfer"
+}
+
+> {%
+  client.global.set("highRiskTransferId", response.body.transferId);
+%}
+
+### ---------------------------------------------------------------------------
+### 3. Wallets, Ledger & Transfers Queries
+### ---------------------------------------------------------------------------
+
+### 3a. Get source wallet balance
+GET {{apiUrl}}/v1/wallets/{{srcAccountId}}
+Authorization: Bearer {{customerToken}}
+
+### 3b. Get source wallet ledger entries
+GET {{apiUrl}}/v1/wallets/{{srcAccountId}}/ledger?limit=20
+Authorization: Bearer {{customerToken}}
+
+### 3c. List customer transfers
+GET {{apiUrl}}/v1/transfers?limit=20
+Authorization: Bearer {{customerToken}}
+
+### 3d. Get high-risk transfer detail
+GET {{apiUrl}}/v1/transfers/{{highRiskTransferId}}
+Authorization: Bearer {{customerToken}}
+
+### ---------------------------------------------------------------------------
+### 4. Account Status Management (Admin)
+### ---------------------------------------------------------------------------
+
+### 4a. Freeze destination account (Admin)
+PATCH {{apiUrl}}/v1/accounts/{{destAccountId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "FROZEN"
+}
+
+### 4b. Unfreeze destination account (Admin)
+PATCH {{apiUrl}}/v1/accounts/{{destAccountId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### ---------------------------------------------------------------------------
+### 5. Risk & Alerts + Bedrock Analyst Q&A + S3 Daily Reports (Analyst)
+### ---------------------------------------------------------------------------
+
+### 5a. Get deterministic risk assessment for the high-risk transfer
+GET {{apiUrl}}/v1/risk/assessments/{{highRiskTransferId}}
+Authorization: Bearer {{analystToken}}
+
+### 5b. List OPEN alerts (auto-saves latestAlertId)
+GET {{apiUrl}}/v1/alerts?status=OPEN&limit=20
+Authorization: Bearer {{analystToken}}
+
+> {%
+  if (response.body.items && response.body.items.length > 0) {
+    client.global.set("latestAlertId", response.body.items[0].alertId);
+  }
+%}
+
+### 5c. Get full alert detail + AI explanation (check explanation.source == "BEDROCK")
+GET {{apiUrl}}/v1/alerts/{{latestAlertId}}
+Authorization: Bearer {{analystToken}}
+
+### 5d. Ask Bedrock a grounded analyst Q&A question about the alert
+POST {{apiUrl}}/v1/alerts/{{latestAlertId}}/ask
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "question": "Why was this transfer flagged and what should I verify with the customer?"
+}
+
+### 5e. Move alert OPEN -> IN_REVIEW
+PATCH {{apiUrl}}/v1/alerts/{{latestAlertId}}
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "status": "IN_REVIEW",
+  "expectedVersion": 1
+}
+
+### 5f. Close alert IN_REVIEW -> CONFIRMED (note required)
+PATCH {{apiUrl}}/v1/alerts/{{latestAlertId}}
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "status": "CONFIRMED",
+  "note": "Verified unusual transfer with customer.",
+  "expectedVersion": 2
+}
+
+### 5g. Generate daily summary report in S3 (update date to current UTC YYYY-MM-DD)
+POST {{apiUrl}}/v1/reports
+Authorization: Bearer {{analystToken}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-03"
+}
+
+> {% client.global.set("reportId", response.body.reportId); %}
+
+### 5h. Get 15-minute pre-signed S3 download URL
+GET {{apiUrl}}/v1/reports/{{reportId}}
+Authorization: Bearer {{analystToken}}

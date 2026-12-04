@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AlertExplanationOutput",
+  "type": "object",
+  "required": [
+    "summary",
+    "indicatorExplanations",
+    "suggestedReviewSteps",
+    "disclaimer"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "indicatorExplanations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["indicator", "explanation"],
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "enum": [
+              "UNUSUAL_AMOUNT",
+              "LARGE_AMOUNT",
+              "HIGH_FREQUENCY",
+              "NEW_BENEFICIARY",
+              "ODD_HOURS"
+            ]
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "suggestedReviewSteps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "disclaimer": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false
+}

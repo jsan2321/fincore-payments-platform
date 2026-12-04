@@ -278,7 +278,7 @@ class AlertsApiFlociIT {
     JsonNode detail = MAPPER.readTree(detailResp.getBody());
     assertThat(detail.get("explanation").get("source").asText()).isEqualTo("TEMPLATE");
     assertThat(detail.get("explanation").get("promptVersion").asText())
-        .isEqualTo("alert-explanation/v1");
+        .isEqualTo("alert-explanation/v2");
 
     // 4b. Analyst Q&A (POST /v1/alerts/{id}/ask) RBAC, validation, 404, and grounded answer
     assertThat(
@@ -321,7 +321,7 @@ class AlertsApiFlociIT {
     assertThat(askJson.get("alertId").asText()).isEqualTo(alertId);
     assertThat(askJson.get("source").asText()).isEqualTo("TEMPLATE");
     assertThat(askJson.get("aiGenerated").asBoolean()).isFalse();
-    assertThat(askJson.get("promptVersion").asText()).isEqualTo("alert-qa/v1");
+    assertThat(askJson.get("promptVersion").asText()).isEqualTo("alert-qa/v2");
     assertThat(askJson.get("answer").asText()).contains("UNUSUAL_AMOUNT");
     assertThat(askJson.get("disclaimer").asText()).isNotBlank();
 

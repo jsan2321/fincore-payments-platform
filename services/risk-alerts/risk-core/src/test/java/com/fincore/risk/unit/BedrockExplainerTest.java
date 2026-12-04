@@ -92,8 +92,26 @@ class BedrockExplainerTest {
     ExplanationResult result = explainer.explain(sampleInput());
     assertThat(result.source()).isEqualTo(ExplanationSource.BEDROCK);
     assertThat(result.status()).isEqualTo(ExplanationStatus.READY);
-    assertThat(result.promptVersion()).isEqualTo("alert-explanation/v1");
+    assertThat(result.promptVersion()).isEqualTo("alert-explanation/v2");
     assertThat(result.modelId()).isEqualTo("amazon.nova-micro-v1:0");
+  }
+
+  @Test
+  void proseWrappedAndFencedJsonFromBedrockIsExtractedCleanly() {
+    BedrockExplainer explainer =
+        new BedrockExplainer(
+            "amazon.nova-micro-v1:0",
+            50,
+            BUNDLE,
+            MAPPER,
+            (date, cap) -> true,
+            (sys, usr) ->
+                "Here is the JSON explanation:\n```json\n" + validResponseJson() + "\n```",
+            FIXED_CLOCK);
+
+    ExplanationResult result = explainer.explain(sampleInput());
+    assertThat(result.source()).isEqualTo(ExplanationSource.BEDROCK);
+    assertThat(result.status()).isEqualTo(ExplanationStatus.READY);
   }
 
   @Test
