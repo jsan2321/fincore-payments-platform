@@ -113,6 +113,7 @@ The two services share no code. They only agree on versioned JSON Schemas in [`c
 │   ├── events/                 # JSON Schemas (envelope v1, TransferCompleted, AccountOpened, AccountStatusChanged)
 │   └── openapi/                # payments.v1.yaml, risk-alerts.v1.yaml
 ├── infrastructure/
+│   ├── modules/                # Reusable TF modules: secure-s3-bucket, java-lambda
 │   ├── persistent/             # One-time AWS setup: ECR, S3 artifacts, OIDC deploy role, Budgets, Cognito
 │   └── ephemeral/              # Demo stack you create and destroy: VPC, RDS, ECS, API GW, SQS, DynamoDB, Lambdas, Bedrock
 ├── scripts/
@@ -152,7 +153,7 @@ A Maven multi-module build (`risk-core`, `risk-scorer`, `alerts-api`) in plain J
 
 ### AWS infrastructure and CI/CD
 
-Two Terraform stacks (`>= 1.10`):
+Two Terraform stacks (`>= 1.10`) backed by reusable modules in [`infrastructure/modules`](infrastructure/modules/) (`secure-s3-bucket`, `java-lambda`):
 
 - [`infrastructure/persistent`](infrastructure/persistent/): long-lived ECR repository, versioned S3 Lambda artifacts bucket, GitHub Actions OIDC deploy role, AWS Budgets alert, and a Cognito user pool (`CUSTOMER`, `ANALYST`, `ADMIN` groups).
 - [`infrastructure/ephemeral`](infrastructure/ephemeral/): zero-NAT VPC (2 AZs), private RDS PostgreSQL 16, ALB protected by an `X-Origin-Verify` header, ECS Fargate Payments, API Gateway HTTP API with Cognito JWT authorizer, SQS + DLQ, 6 DynamoDB tables, arm64 Java 21 Lambdas, Bedrock Guardrail, S3 reports bucket, 7-day log groups, 6 alarms and a dashboard.

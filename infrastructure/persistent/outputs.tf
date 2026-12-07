@@ -35,5 +35,5 @@ output "github_deploy_role_arn" {
 
 output "lambda_artifacts_bucket_name" {
   description = "S3 bucket storing shaded Lambda deployment packages"
-  value       = aws_s3_bucket.lambda_artifacts.id
+  value       = module.lambda_artifacts_bucket.id
 }

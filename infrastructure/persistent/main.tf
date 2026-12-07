@@ -43,82 +43,45 @@ resource "aws_ecr_lifecycle_policy" "payments" {
 # S3 bucket storing versioned Lambda shaded JAR artifacts published from main
 # ---------------------------------------------------------------------------
 
-resource "aws_s3_bucket" "lambda_artifacts" {
-  bucket = "${var.project_name}-lambda-artifacts-${data.aws_caller_identity.current.account_id}"
+module "lambda_artifacts_bucket" {
+  source = "../modules/secure-s3-bucket"
+
+  bucket_name                = "${var.project_name}-lambda-artifacts-${data.aws_caller_identity.current.account_id}"
+  enable_versioning          = true
+  expiration_days            = 90
+  force_destroy              = false
+  lifecycle_rule_id          = "expire-old-lambda-artifacts"
+  noncurrent_expiration_days = 30
 }
 
-resource "aws_s3_bucket_public_access_block" "lambda_artifacts" {
-  bucket                  = aws_s3_bucket.lambda_artifacts.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+moved {
+  from = aws_s3_bucket.lambda_artifacts
+  to   = module.lambda_artifacts_bucket.aws_s3_bucket.this
 }
 
-resource "aws_s3_bucket_versioning" "lambda_artifacts" {
-  bucket = aws_s3_bucket.lambda_artifacts.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
+moved {
+  from = aws_s3_bucket_public_access_block.lambda_artifacts
+  to   = module.lambda_artifacts_bucket.aws_s3_bucket_public_access_block.this
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "lambda_artifacts" {
-  bucket = aws_s3_bucket.lambda_artifacts.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
+moved {
+  from = aws_s3_bucket_versioning.lambda_artifacts
+  to   = module.lambda_artifacts_bucket.aws_s3_bucket_versioning.this[0]
 }
 
-resource "aws_s3_bucket_lifecycle_configuration" "lambda_artifacts" {
-  bucket = aws_s3_bucket.lambda_artifacts.id
-
-  rule {
-    id     = "expire-old-lambda-artifacts"
-    status = "Enabled"
-
-    filter {}
-
-    expiration {
-      days = 90
-    }
-
-    noncurrent_version_expiration {
-      noncurrent_days = 30
-    }
-  }
+moved {
+  from = aws_s3_bucket_server_side_encryption_configuration.lambda_artifacts
+  to   = module.lambda_artifacts_bucket.aws_s3_bucket_server_side_encryption_configuration.this
 }
 
-data "aws_iam_policy_document" "lambda_artifacts_tls" {
-  statement {
-    sid     = "DenyInsecureTransport"
-    effect  = "Deny"
-    actions = ["s3:*"]
-
-    principals {
-      type        = "*"
-      identifiers = ["*"]
-    }
-
-    resources = [
-      aws_s3_bucket.lambda_artifacts.arn,
-      "${aws_s3_bucket.lambda_artifacts.arn}/*"
-    ]
-
-    condition {
-      test     = "Bool"
-      variable = "aws:SecureTransport"
-      values   = ["false"]
-    }
-  }
+moved {
+  from = aws_s3_bucket_lifecycle_configuration.lambda_artifacts
+  to   = module.lambda_artifacts_bucket.aws_s3_bucket_lifecycle_configuration.this
 }
 
-resource "aws_s3_bucket_policy" "lambda_artifacts" {
-  bucket = aws_s3_bucket.lambda_artifacts.id
-  policy = data.aws_iam_policy_document.lambda_artifacts_tls.json
+moved {
+  from = aws_s3_bucket_policy.lambda_artifacts
+  to   = module.lambda_artifacts_bucket.aws_s3_bucket_policy.this
 }
 
 # ---------------------------------------------------------------------------
@@ -212,8 +175,8 @@ data "aws_iam_policy_document" "github_deploy_policy" {
       "s3:ListBucket"
     ]
     resources = [
-      aws_s3_bucket.lambda_artifacts.arn,
-      "${aws_s3_bucket.lambda_artifacts.arn}/*"
+      module.lambda_artifacts_bucket.arn,
+      "${module.lambda_artifacts_bucket.arn}/*"
     ]
   }
 

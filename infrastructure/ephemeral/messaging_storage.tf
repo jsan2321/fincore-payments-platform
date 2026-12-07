@@ -151,73 +151,39 @@ resource "aws_dynamodb_table" "ai_usage_counter" {
 # S3 Daily Reports Bucket (private, encrypted, 30-day expiry, force_destroy)
 # ---------------------------------------------------------------------------
 
-resource "aws_s3_bucket" "reports" {
-  bucket = "${local.name_prefix}-reports-${local.account_id}"
+# Demo-only teardown setting (not for production): force_destroy = true
+module "reports_bucket" {
+  source = "../modules/secure-s3-bucket"
 
-  # Demo-only teardown setting (not for production)
-  force_destroy = true
+  bucket_name       = "${local.name_prefix}-reports-${local.account_id}"
+  enable_versioning = false
+  expiration_days   = 30
+  force_destroy     = true
+  lifecycle_prefix  = "reports/"
+  lifecycle_rule_id = "expire-reports-after-30-days"
 }
 
-resource "aws_s3_bucket_public_access_block" "reports" {
-  bucket                  = aws_s3_bucket.reports.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+moved {
+  from = aws_s3_bucket.reports
+  to   = module.reports_bucket.aws_s3_bucket.this
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "reports" {
-  bucket = aws_s3_bucket.reports.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
+moved {
+  from = aws_s3_bucket_public_access_block.reports
+  to   = module.reports_bucket.aws_s3_bucket_public_access_block.this
 }
 
-resource "aws_s3_bucket_lifecycle_configuration" "reports" {
-  bucket = aws_s3_bucket.reports.id
-
-  rule {
-    id     = "expire-reports-after-30-days"
-    status = "Enabled"
-
-    filter {
-      prefix = "reports/"
-    }
-
-    expiration {
-      days = 30
-    }
-  }
+moved {
+  from = aws_s3_bucket_server_side_encryption_configuration.reports
+  to   = module.reports_bucket.aws_s3_bucket_server_side_encryption_configuration.this
 }
 
-data "aws_iam_policy_document" "reports_tls" {
-  statement {
-    sid     = "DenyInsecureTransport"
-    effect  = "Deny"
-    actions = ["s3:*"]
-
-    principals {
-      type        = "*"
-      identifiers = ["*"]
-    }
-
-    resources = [
-      aws_s3_bucket.reports.arn,
-      "${aws_s3_bucket.reports.arn}/*"
-    ]
-
-    condition {
-      test     = "Bool"
-      variable = "aws:SecureTransport"
-      values   = ["false"]
-    }
-  }
+moved {
+  from = aws_s3_bucket_lifecycle_configuration.reports
+  to   = module.reports_bucket.aws_s3_bucket_lifecycle_configuration.this
 }
 
-resource "aws_s3_bucket_policy" "reports" {
-  bucket = aws_s3_bucket.reports.id
-  policy = data.aws_iam_policy_document.reports_tls.json
+moved {
+  from = aws_s3_bucket_policy.reports
+  to   = module.reports_bucket.aws_s3_bucket_policy.this
 }

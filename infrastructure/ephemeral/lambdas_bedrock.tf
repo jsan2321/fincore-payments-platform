@@ -34,51 +34,11 @@ resource "aws_bedrock_guardrail" "alert_explanation" {
 }
 
 # ---------------------------------------------------------------------------
-# CloudWatch Log Groups (explicit 7-day retention for clean teardown)
+# Lambda IAM Policy Documents (least privilege, exact resource ARNs)
+# Note: CloudWatch Logs permissions & 7-day log group are managed by java-lambda module.
 # ---------------------------------------------------------------------------
-
-resource "aws_cloudwatch_log_group" "risk_scorer" {
-  name              = "/aws/lambda/${local.name_prefix}-risk-scorer"
-  retention_in_days = 7
-}
-
-resource "aws_cloudwatch_log_group" "alerts_api" {
-  name              = "/aws/lambda/${local.name_prefix}-alerts-api"
-  retention_in_days = 7
-}
-
-# ---------------------------------------------------------------------------
-# Lambda IAM Roles (least privilege, exact resource ARNs)
-# ---------------------------------------------------------------------------
-
-data "aws_iam_policy_document" "lambda_assume_role" {
-  statement {
-    effect  = "Allow"
-    actions = ["sts:AssumeRole"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["lambda.amazonaws.com"]
-    }
-  }
-}
-
-resource "aws_iam_role" "risk_scorer" {
-  name               = "${local.name_prefix}-risk-scorer-role"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
-}
 
 data "aws_iam_policy_document" "risk_scorer" {
-  statement {
-    sid    = "Logs"
-    effect = "Allow"
-    actions = [
-      "logs:CreateLogStream",
-      "logs:PutLogEvents"
-    ]
-    resources = ["${aws_cloudwatch_log_group.risk_scorer.arn}:*"]
-  }
-
   statement {
     sid    = "ConsumeRiskQueue"
     effect = "Allow"
@@ -124,28 +84,7 @@ data "aws_iam_policy_document" "risk_scorer" {
   }
 }
 
-resource "aws_iam_role_policy" "risk_scorer" {
-  name   = "${local.name_prefix}-risk-scorer-policy"
-  role   = aws_iam_role.risk_scorer.id
-  policy = data.aws_iam_policy_document.risk_scorer.json
-}
-
-resource "aws_iam_role" "alerts_api" {
-  name               = "${local.name_prefix}-alerts-api-role"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
-}
-
 data "aws_iam_policy_document" "alerts_api" {
-  statement {
-    sid    = "Logs"
-    effect = "Allow"
-    actions = [
-      "logs:CreateLogStream",
-      "logs:PutLogEvents"
-    ]
-    resources = ["${aws_cloudwatch_log_group.alerts_api.arn}:*"]
-  }
-
   statement {
     sid    = "DynamoDbAlertsAndAssessments"
     effect = "Allow"
@@ -185,18 +124,12 @@ data "aws_iam_policy_document" "alerts_api" {
       "s3:GetObject",
       "s3:HeadObject"
     ]
-    resources = ["${aws_s3_bucket.reports.arn}/reports/*"]
+    resources = ["${module.reports_bucket.arn}/reports/*"]
   }
 }
 
-resource "aws_iam_role_policy" "alerts_api" {
-  name   = "${local.name_prefix}-alerts-api-policy"
-  role   = aws_iam_role.alerts_api.id
-  policy = data.aws_iam_policy_document.alerts_api.json
-}
-
 # ---------------------------------------------------------------------------
-# Plain Java 21 Lambdas (arm64)
+# Plain Java 21 Lambdas (arm64) via reusable java-lambda module
 # ---------------------------------------------------------------------------
 
 locals {
@@ -211,56 +144,83 @@ locals {
   }
 }
 
-resource "aws_lambda_function" "risk_scorer" {
-  function_name = "${local.name_prefix}-risk-scorer"
-  role          = aws_iam_role.risk_scorer.arn
-  handler       = "com.fincore.risk.scorer.RiskScorerHandler::handleRequest"
-  runtime       = "java21"
-  architectures = ["arm64"]
+module "risk_scorer" {
+  source = "../modules/java-lambda"
 
-  s3_bucket = var.lambda_artifacts_bucket
-  s3_key    = var.risk_scorer_s3_key
+  function_name         = "${local.name_prefix}-risk-scorer"
+  handler               = "com.fincore.risk.scorer.RiskScorerHandler::handleRequest"
+  s3_bucket             = var.lambda_artifacts_bucket
+  s3_key                = var.risk_scorer_s3_key
+  memory_size           = 512
+  timeout               = 30
+  policy_json           = data.aws_iam_policy_document.risk_scorer.json
+  environment_variables = local.bedrock_lambda_env
+}
 
-  memory_size = 512
-  timeout     = 30
+moved {
+  from = aws_cloudwatch_log_group.risk_scorer
+  to   = module.risk_scorer.aws_cloudwatch_log_group.this
+}
 
-  environment {
-    variables = local.bedrock_lambda_env
-  }
+moved {
+  from = aws_iam_role.risk_scorer
+  to   = module.risk_scorer.aws_iam_role.this
+}
 
-  depends_on = [aws_cloudwatch_log_group.risk_scorer]
+moved {
+  from = aws_iam_role_policy.risk_scorer
+  to   = module.risk_scorer.aws_iam_role_policy.this
+}
+
+moved {
+  from = aws_lambda_function.risk_scorer
+  to   = module.risk_scorer.aws_lambda_function.this
 }
 
 resource "aws_lambda_event_source_mapping" "sqs_to_risk_scorer" {
   event_source_arn        = aws_sqs_queue.payments_to_risk.arn
-  function_name           = aws_lambda_function.risk_scorer.arn
+  function_name           = module.risk_scorer.arn
   batch_size              = 10
   function_response_types = ["ReportBatchItemFailures"]
 }
 
-resource "aws_lambda_function" "alerts_api" {
+module "alerts_api" {
+  source = "../modules/java-lambda"
+
   function_name = "${local.name_prefix}-alerts-api"
-  role          = aws_iam_role.alerts_api.arn
   handler       = "com.fincore.risk.api.AlertsApiHandler::handleRequest"
-  runtime       = "java21"
-  architectures = ["arm64"]
+  s3_bucket     = var.lambda_artifacts_bucket
+  s3_key        = var.alerts_api_s3_key
+  memory_size   = 512
+  timeout       = 30
+  policy_json   = data.aws_iam_policy_document.alerts_api.json
 
-  s3_bucket = var.lambda_artifacts_bucket
-  s3_key    = var.alerts_api_s3_key
+  environment_variables = merge(
+    local.bedrock_lambda_env,
+    {
+      REPORTS_BUCKET_NAME = module.reports_bucket.id
+      JWT_ISSUER_URI      = var.cognito_issuer_uri
+      JWT_AUDIENCE        = var.cognito_app_client_id
+    }
+  )
+}
 
-  memory_size = 512
-  timeout     = 30
+moved {
+  from = aws_cloudwatch_log_group.alerts_api
+  to   = module.alerts_api.aws_cloudwatch_log_group.this
+}
 
-  environment {
-    variables = merge(
-      local.bedrock_lambda_env,
-      {
-        REPORTS_BUCKET_NAME = aws_s3_bucket.reports.id
-        JWT_ISSUER_URI      = var.cognito_issuer_uri
-        JWT_AUDIENCE        = var.cognito_app_client_id
-      }
-    )
-  }
+moved {
+  from = aws_iam_role.alerts_api
+  to   = module.alerts_api.aws_iam_role.this
+}
 
-  depends_on = [aws_cloudwatch_log_group.alerts_api]
+moved {
+  from = aws_iam_role_policy.alerts_api
+  to   = module.alerts_api.aws_iam_role_policy.this
+}
+
+moved {
+  from = aws_lambda_function.alerts_api
+  to   = module.alerts_api.aws_lambda_function.this
 }

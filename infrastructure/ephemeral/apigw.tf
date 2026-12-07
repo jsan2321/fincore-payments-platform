@@ -110,7 +110,7 @@ resource "aws_apigatewayv2_route" "payments" {
 resource "aws_apigatewayv2_integration" "alerts_api" {
   api_id                 = aws_apigatewayv2_api.main.id
   integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.alerts_api.invoke_arn
+  integration_uri        = module.alerts_api.invoke_arn
   payload_format_version = "2.0"
 }
 
@@ -127,7 +127,7 @@ resource "aws_apigatewayv2_route" "alerts" {
 resource "aws_lambda_permission" "apigw_alerts_api" {
   statement_id  = "AllowExecutionFromAPIGateway"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.alerts_api.function_name
+  function_name = module.alerts_api.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }

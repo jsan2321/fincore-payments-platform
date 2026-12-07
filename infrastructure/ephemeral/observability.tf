@@ -57,7 +57,7 @@ resource "aws_cloudwatch_metric_alarm" "risk_scorer_errors" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    FunctionName = aws_lambda_function.risk_scorer.function_name
+    FunctionName = module.risk_scorer.function_name
   }
 }
 
@@ -74,7 +74,7 @@ resource "aws_cloudwatch_metric_alarm" "alerts_api_errors" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    FunctionName = aws_lambda_function.alerts_api.function_name
+    FunctionName = module.alerts_api.function_name
   }
 }
 
@@ -151,9 +151,9 @@ resource "aws_cloudwatch_dashboard" "overview" {
           stat   = "Sum"
           period = 60
           metrics = [
-            ["AWS/Lambda", "Invocations", "FunctionName", aws_lambda_function.risk_scorer.function_name],
+            ["AWS/Lambda", "Invocations", "FunctionName", module.risk_scorer.function_name],
             [".", "Errors", ".", "."],
-            [".", "Invocations", ".", aws_lambda_function.alerts_api.function_name],
+            [".", "Invocations", ".", module.alerts_api.function_name],
             [".", "Errors", ".", "."]
           ]
         }

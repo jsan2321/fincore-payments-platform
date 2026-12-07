@@ -5,7 +5,7 @@ output "alb_dns_name" {
 
 output "alerts_api_function_name" {
   description = "Alerts API Lambda function name"
-  value       = aws_lambda_function.alerts_api.function_name
+  value       = module.alerts_api.function_name
 }
 
 output "api_gateway_url" {
@@ -50,10 +50,10 @@ output "rds_endpoint" {
 
 output "reports_bucket_name" {
   description = "Ephemeral S3 bucket name for daily reports"
-  value       = aws_s3_bucket.reports.id
+  value       = module.reports_bucket.id
 }
 
 output "risk_scorer_function_name" {
   description = "Risk Scorer Lambda function name"
-  value       = aws_lambda_function.risk_scorer.function_name
+  value       = module.risk_scorer.function_name
 }
